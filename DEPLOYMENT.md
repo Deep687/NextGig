@@ -1,0 +1,55 @@
+# Deployment guide (free tier)
+
+NextGig deploys to **Render** as a Docker web service, using `render.yaml` in the repo root.
+
+| Part | Service | Free limits |
+|---|---|---|
+| App | Render free web service | Sleeps after ~15 min idle; the first request takes 30–60 s to wake it |
+| Database | Neon Postgres | ~0.5 GB |
+| Uploads | Cloudflare R2 | 10 GB |
+| AI | Gemini API (Google AI Studio) | Rate-limited |
+
+## 1. Database: Neon
+
+Create a project and copy its connection string:
+
+```
+postgresql://user:pass@host/db?sslmode=require
+```
+
+## 2. Uploads: Cloudflare R2
+
+Create a bucket and an R2 API token. Note these four values:
+
+- access key ID
+- secret access key
+- bucket name
+- endpoint: `https://<account-id>.r2.cloudflarestorage.com`
+
+## 3. App: Render
+
+1. **New → Blueprint**, then pick this repo and the `main` branch.
+2. Fill in the secret values:
+
+   | Variable | Value |
+   |---|---|
+   | `APP_KEY` | Output of `php artisan key:generate --show` |
+   | `APP_URL` | `https://<service>.onrender.com` |
+   | `DB_URL` | Neon connection string |
+   | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_BUCKET`, `AWS_ENDPOINT` | R2 values |
+   | `GEMINI_API_KEY` | Key from Google AI Studio |
+
+3. Click **Apply**.
+
+On every start, `.docker/render-start.sh` runs the migrations, caches the config and starts the queue worker and scheduler. Render checks `/up` to confirm the app is healthy. Each push to `main` redeploys.
+
+## 4. After the first deploy
+
+- If Render's URL differs from `APP_URL`, update the variable and redeploy.
+- **Demo data (optional):** the free plan has no shell, so seed from your machine:
+
+  ```bash
+  DB_URL="<neon connection string>" DB_CONNECTION=pgsql php artisan db:seed --force
+  ```
+
+- **Google sign-in and mail:** add the same variables as your local `.env` in Render's **Environment** tab. Add `https://<service>.onrender.com/auth/google/callback` as an authorized redirect URI in Google Cloud Console.
