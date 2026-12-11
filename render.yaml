@@ -2,7 +2,7 @@ services:
   - type: web
     name: nextgig
     runtime: docker
-    plan: starter
+    plan: free                 # sleeps after ~15 min idle; the first request wakes it
     healthCheckPath: /up
     envVars:
       - key: APP_NAME
@@ -18,9 +18,7 @@ services:
       - key: DB_CONNECTION
         value: pgsql
       - key: DB_URL
-        fromDatabase:
-          name: nextgig-db
-          property: connectionString
+        sync: false            # Neon (free): postgresql://user:pass@host/db?sslmode=require
       - key: SESSION_DRIVER
         value: database
       - key: CACHE_STORE
@@ -47,7 +45,3 @@ services:
         value: "true"
       - key: GEMINI_API_KEY
         sync: false
-
-databases:
-  - name: nextgig-db
-    plan: basic-256mb
