@@ -54,5 +54,8 @@ RUN npm run build
 # Set permissions for Laravel storage and cache
 RUN chown -R www-data:www-data storage bootstrap/cache
 
-# Expose port 80
+RUN chmod +x .docker/render-start.sh
+
+# Local docker-compose still uses Apache on 80; Render sets PORT and runs the start script.
 EXPOSE 80
+CMD ["sh", ".docker/render-start.sh"]

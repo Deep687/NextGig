@@ -16,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // `guest` routes (login, register, password reset) send signed-in users here.
         $middleware->redirectUsersTo('/home');
 
+        // Behind Render's (or any) TLS-terminating proxy: trust X-Forwarded-* so URLs, redirects and
+        // secure cookies use https.
+        $middleware->trustProxies(at: '*');
+
         $middleware->web(append: [
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
