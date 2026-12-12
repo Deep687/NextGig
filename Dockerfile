@@ -49,6 +49,14 @@ COPY . .
 
 # Autoload classes and run build scripts
 RUN composer dump-autoload --optimize
+
+# Pusher frontend configuration (public values only)
+ARG VITE_PUSHER_APP_KEY
+ARG VITE_PUSHER_APP_CLUSTER
+
+ENV VITE_PUSHER_APP_KEY=${VITE_PUSHER_APP_KEY}
+ENV VITE_PUSHER_APP_CLUSTER=${VITE_PUSHER_APP_CLUSTER}
+
 RUN npm run build
 
 # Set permissions for Laravel storage and cache
