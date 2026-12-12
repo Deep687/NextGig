@@ -13,7 +13,7 @@ sed -i "s/<VirtualHost \*:80>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-avail
 mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs
 chown -R www-data:www-data storage bootstrap/cache
 
-php artisan migrate --force
+php artisan migrate --force -vvv
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
