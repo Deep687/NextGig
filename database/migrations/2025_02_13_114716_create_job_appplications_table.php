@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->timestamps();
             $table->foreignId('jobListing_id')->constrained('job_listings')->onDelete('cascade');
-            $table->foreignId('jobSeeker_id')->constrained()->onDelete('cascade');
+            $table->foreignId('jobSeeker_id')->constrained('jobseekers')->onDelete('cascade');
             $table->text('resume_text'); 
             $table->text('cover_letter'); 
         });
