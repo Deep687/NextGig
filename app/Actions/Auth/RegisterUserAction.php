@@ -36,7 +36,7 @@ class RegisterUserAction
                 'user_id' => $user->id,
                 'name' => $data['name'] ?? $user->full_name,
                 'email' => $user->email,
-                'resume_link' => $data['resume_link'] ?? null,
+                'resume' => $data['resume_link'] ?? null,
             ]);
         }
 
