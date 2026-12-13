@@ -24,6 +24,19 @@ class FlashToastTest extends TestCase
             ->whereType('flash.id', 'string'));
     }
 
+    public function test_repeated_profile_status_messages_each_get_a_toast_id(): void
+    {
+        $this->actingAs($this->seekerUser());
+        $ids = [];
+        foreach (['First Name', 'Second Name'] as $name) {
+            $this->from('/profile')->post('/profile', ['full_name' => $name])->assertSessionHasNoErrors();
+            $page = $this->get('/profile')->assertInertia(fn (Assert $page) => $page
+                ->where('flash.status', 'Profile saved.')->whereType('flash.id', 'string'));
+            $ids[] = $page->inertiaProps('flash.id');
+        }
+        $this->assertNotSame($ids[0], $ids[1]);
+    }
+
     public function test_pages_without_a_toast_have_no_flash_id(): void
     {
         $this->actingAs($this->seekerUser())->get('/jobs')

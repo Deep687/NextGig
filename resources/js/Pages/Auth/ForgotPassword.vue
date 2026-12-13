@@ -38,28 +38,12 @@
 </template>
 
 <script setup>
-import { useForm, usePage } from '@inertiajs/vue3';
-import { useToast } from 'vue-toastification';
-import { watch, computed } from 'vue';
+import { useForm } from '@inertiajs/vue3';
 
-const page = usePage();
-const status = computed(() => page.props.flash.status);
-
-const form = useForm({
-  email: '',
-});
-
-const toast = useToast();
-
+const form = useForm({ email: '' });
 const submit = () => {
   form.post('/send-reset-link', {
     onFinish: () => form.reset('email'),
   });
 };
-
-watch(status, (newStatus) => {
-  if (newStatus) {
-    toast.success(newStatus);
-  }
-});
 </script>

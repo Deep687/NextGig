@@ -9,18 +9,24 @@ class Jobseeker extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['user_id', 'name', 'resume', 'skills', 'email', 'resume_text', 'profile', 'profile_updated_at'];
+    protected $fillable = ['user_id', 'name', 'resume', 'resume_filename', 'skills', 'email', 'resume_text', 'profile', 'profile_updated_at'];
 
     /**
      * Resume file/text and the parsed profile are private to the seeker; employers get
      * match data through the ranking service instead.
      */
-    protected $hidden = ['resume', 'resume_text', 'profile'];
+    protected $hidden = ['resume', 'resume_filename', 'resume_text', 'profile'];
 
     protected $casts = [
         'profile' => 'array',
         'profile_updated_at' => 'datetime',
     ];
+
+    public function resumePath(): ?string
+    {
+        // Legacy registration links are not files uploaded by this account.
+        return $this->resume === "resumes/seeker-{$this->id}.pdf" ? $this->resume : null;
+    }
 
     public function user()
     {

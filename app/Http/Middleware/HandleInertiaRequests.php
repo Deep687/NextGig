@@ -34,18 +34,17 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
-            // status: shown inline by the page. success / error: shown as a toast by AppLayout;
-            // `id` changes with every new message so the same text twice still toasts twice.
-            'flash' => function () use ($request) {
+            // Include notifications in partial visits too, even when the message text repeats.
+            'flash' => \Inertia\Inertia::always(function () use ($request) {
                 $flash = [
                     'status' => $request->session()->get('status'),
                     'success' => $request->session()->get('success'),
                     'error' => $request->session()->get('error'),
                 ];
-                $flash['id'] = ($flash['success'] || $flash['error']) ? (string) str()->uuid() : null;
+                $flash['id'] = ($flash['status'] || $flash['success'] || $flash['error']) ? (string) str()->uuid() : null;
 
                 return $flash;
-            },
+            }),
         ];
     }
 }

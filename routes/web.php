@@ -82,6 +82,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Resume + parsed profile (job seekers, own data only)
     Route::get('/resume', [ResumeController::class, 'show'])->name('resume.show');
+    Route::get('/resume/file', [ResumeController::class, 'file'])->name('resume.file');
     Route::post('/resume', [ResumeController::class, 'upload'])->middleware('throttle:ai')->name('resume.upload');
     Route::put('/resume/profile', [ResumeController::class, 'update'])->middleware('throttle:writes')->name('resume.profile');
 });
@@ -122,4 +123,3 @@ Route::get('/about', function () {
 Route::get('/contact', function () {
     return Inertia::render('Contact');
 });
-

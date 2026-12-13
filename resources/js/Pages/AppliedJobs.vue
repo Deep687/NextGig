@@ -43,6 +43,9 @@
               The employer decided not to move forward ({{ formatDate(reachedAt(app, 'rejected')) }}). You can apply again from the job page.
             </p>
             <div class="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-4">
+              <a v-if="app.has_resume_file" :href="`/applications/${app.id}/resume`" target="_blank" rel="noopener" class="btn-secondary btn-sm">
+                <FileText class="h-4 w-4" /> View submitted resume
+              </a>
               <Link :href="assistantLinkFor(app.job_listing.id, app.job_listing.title, app.application_status).href" class="btn-secondary btn-sm">
                 <Sparkles class="h-4 w-4 text-indigo-600" /> {{ assistantLinkFor(app.job_listing.id, app.job_listing.title, app.application_status).label }}
               </Link>
@@ -63,7 +66,7 @@ import { ref, computed, watch, onMounted } from 'vue';
 import PageHeader from '@/Components/UI/PageHeader.vue';
 import Tabs from '@/Components/UI/Tabs.vue';
 import EmptyState from '@/Components/UI/EmptyState.vue';
-import { ClipboardList, Sparkles, MessageSquare } from 'lucide-vue-next';
+import { ClipboardList, Sparkles, MessageSquare, FileText } from 'lucide-vue-next';
 import { useNotificationStore } from '@/store/notifications';
 import { PIPELINE, STAGE_LABELS, stageBadgeClass, assistantLinkFor } from '@/utils/stages';
 

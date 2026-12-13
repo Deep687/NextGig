@@ -63,6 +63,7 @@ class UploadResumeAction
         PrivateUploads::write('resume', $path, $file->get());
         $seeker->update([
             'resume' => $path,
+            'resume_filename' => mb_substr($file->getClientOriginalName(), 0, 255),
             'resume_text' => $text,
         ]);
     }

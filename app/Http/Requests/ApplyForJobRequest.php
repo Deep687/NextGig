@@ -19,7 +19,8 @@ class ApplyForJobRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'resume' => 'nullable|file|mimes:pdf|max:5120',
+            'resume_source' => 'sometimes|in:saved,upload',
+            'resume' => 'required_if:resume_source,upload|prohibited_if:resume_source,saved|nullable|file|mimes:pdf|max:5120',
             'cover_letter' => 'nullable|string|max:5000',
         ];
     }
@@ -28,7 +29,10 @@ class ApplyForJobRequest extends FormRequest
     {
         return [
             function (Validator $validator) {
-                $onFile = $this->user()->jobseeker->resume;
+                if ($validator->errors()->has('resume')) {
+                    return;
+                }
+                $onFile = $this->user()->jobseeker->resumePath();
 
                 if (! $this->hasFile('resume') && (blank($onFile) || ! PrivateUploads::exists($onFile))) {
                     $validator->errors()->add('resume', 'Add your resume (PDF) to apply.');
@@ -40,6 +44,8 @@ class ApplyForJobRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'resume.required_if' => 'Choose a PDF to upload.',
+            'resume.prohibited_if' => 'Select the upload option to use a different PDF.',
             'resume.mimes' => 'Your resume must be a PDF.',
             'resume.max' => 'Your resume must be 5 MB or smaller.',
         ];

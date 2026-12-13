@@ -17,7 +17,7 @@ import {
   X,               // close button
   FileText,
   Upload,
-  CheckCircle2
+  ExternalLink
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -49,28 +49,26 @@ const props = defineProps({
 const showApplyForm = ref(false);
 
 const handleApplyClick = () => {
+  form.reset();
+  form.clearErrors();
   showApplyForm.value = true;
 };
 
 const form = useForm({
+  resume_source: props.resumeOnFile ? 'saved' : 'upload',
   resume: null,
   cover_letter: ''
 });
 
-// With a resume on file the seeker can just apply; "Use a different PDF" swaps it for this
-// and future applications.
-const replacingResume = ref(false);
-const needsFile = computed(() => !props.resumeOnFile || replacingResume.value);
-const fileName = ref('');
-const onResumeFile = (e) => {
-  form.resume = e.target.files[0] ?? null;
-  fileName.value = form.resume?.name ?? '';
+const needsFile = computed(() => form.resume_source === 'upload');
+const selectSource = (source) => {
+  form.resume_source = source;
+  form.resume = null;
   form.clearErrors('resume');
 };
-const cancelReplace = () => {
-  replacingResume.value = false;
-  form.resume = null;
-  fileName.value = '';
+const onResumeFile = (e) => {
+  form.resume = e.target.files[0] ?? null;
+  form.clearErrors('resume');
 };
 const updatedAgo = computed(() => {
   if (!props.resumeOnFile?.updated_at) return '';
@@ -84,7 +82,7 @@ const submitApplication = () => {
     preserveScroll: true,
     onSuccess: () => {
       showApplyForm.value = false;
-      cancelReplace();
+      form.clearErrors();
       form.reset();
     }
   });
@@ -236,36 +234,42 @@ const formattedSalary = computed(() => {
                     Employers may sort applicants by a match score calculated from skills and experience only.
                     It is a suggestion: a person reviews every application and makes every decision.
                   </p>
-                  <!-- Resume -->
-                  <div>
-                    <p class="label">Resume</p>
-
-                    <div v-if="resumeOnFile && !replacingResume" class="mt-2 flex items-start gap-3 rounded-lg border border-gray-200 p-3">
-                      <span class="rounded-md bg-indigo-50 p-2"><FileText class="h-5 w-5 text-indigo-600" /></span>
-                      <div class="min-w-0 flex-1">
-                        <p class="text-sm font-medium text-gray-900">Your resume on file</p>
-                        <p class="text-xs text-gray-500">Updated {{ updatedAgo }}<template v-if="resumeOnFile.skills?.length"> · {{ resumeOnFile.skills.join(', ') }}</template></p>
-                        <div class="mt-2 flex gap-3 text-xs font-medium">
-                          <button type="button" class="text-indigo-600 hover:underline" @click="replacingResume = true">Use a different PDF</button>
-                          <Link href="/resume" class="text-gray-500 hover:underline">Edit profile</Link>
-                        </div>
-                      </div>
-                      <CheckCircle2 class="h-5 w-5 shrink-0 text-green-600" />
-                    </div>
-
-                    <div v-if="needsFile" class="mt-2">
-                      <label class="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors"
-                        :class="form.errors.resume ? 'border-red-300 bg-red-50' : 'border-gray-300 hover:border-indigo-400 hover:bg-indigo-50/40'">
-                        <input type="file" accept="application/pdf" class="sr-only" @change="onResumeFile" />
-                        <Upload class="h-6 w-6 text-gray-400" />
-                        <span class="mt-2 text-sm font-medium text-gray-900">{{ fileName || 'Upload your resume' }}</span>
-                        <span class="text-xs text-gray-500">{{ fileName ? 'Click to choose a different file' : 'PDF, up to 5 MB' }}</span>
+                  <fieldset class="space-y-2" :disabled="form.processing">
+                    <legend class="label mb-2">Resume</legend>
+                    <div v-if="resumeOnFile" class="rounded-lg border p-3"
+                      :class="!needsFile ? 'border-indigo-500 bg-indigo-50/50' : 'border-gray-200'">
+                      <label class="flex cursor-pointer items-start gap-3">
+                        <input type="radio" name="resume_source" value="saved" class="mt-1 text-indigo-600"
+                          :checked="!needsFile" @change="selectSource('saved')" />
+                        <span class="min-w-0">
+                          <span class="block text-sm font-medium text-gray-900">Use saved resume</span>
+                          <span class="mt-1 block break-words text-xs text-gray-600">{{ resumeOnFile.name }} · Updated {{ updatedAgo }}</span>
+                        </span>
                       </label>
-                      <p class="mt-1 text-xs text-gray-500">It's saved to your profile, so next time you can apply in one click.</p>
-                      <button v-if="resumeOnFile" type="button" class="mt-1 text-xs font-medium text-gray-500 hover:underline" @click="cancelReplace">Keep the resume on file</button>
+                      <a href="/resume/file" target="_blank" rel="noopener" class="ml-7 mt-2 inline-flex items-center gap-1 text-xs font-medium text-indigo-700 hover:underline">
+                        <ExternalLink class="h-3.5 w-3.5" /> View PDF
+                      </a>
                     </div>
-                    <p v-if="form.errors.resume" class="mt-1 text-sm text-red-600">{{ form.errors.resume }}</p>
-                  </div>
+                    <div class="rounded-lg border p-3" :class="needsFile ? 'border-indigo-500 bg-indigo-50/50' : 'border-gray-200'">
+                      <label v-if="resumeOnFile" class="flex cursor-pointer items-center gap-3 text-sm font-medium text-gray-900">
+                        <input type="radio" name="resume_source" value="upload" class="text-indigo-600"
+                          :checked="needsFile" @change="selectSource('upload')" />
+                        Upload a new resume
+                      </label>
+                      <div v-if="needsFile" :class="{ 'mt-3': resumeOnFile }">
+                        <label class="flex cursor-pointer items-center gap-3 rounded-md border border-dashed border-indigo-300 bg-white p-3 focus-within:ring-2 focus-within:ring-indigo-500">
+                          <input type="file" accept="application/pdf,.pdf" class="sr-only" @change="onResumeFile" />
+                          <component :is="form.resume ? FileText : Upload" class="h-5 w-5 shrink-0 text-indigo-600" />
+                          <span class="min-w-0 break-words text-sm text-gray-800">
+                            {{ form.resume?.name || 'Choose a PDF' }}
+                            <span class="block text-xs text-gray-500">Up to 5 MB</span>
+                          </span>
+                        </label>
+                        <p class="mt-2 text-xs text-gray-600">{{ resumeOnFile ? 'This replaces your saved resume. Previous applications keep their original PDF.' : 'This PDF will also be saved to your profile.' }}</p>
+                      </div>
+                    </div>
+                    <p v-if="form.errors.resume" class="text-sm text-red-600">{{ form.errors.resume }}</p>
+                  </fieldset>
 
                   <!-- Cover letter (optional) -->
                   <div>

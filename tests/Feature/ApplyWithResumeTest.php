@@ -40,6 +40,52 @@ class ApplyWithResumeTest extends TestCase
         Storage::disk('uploads')->assertExists($application->resume_path);
     }
 
+    public function test_only_the_current_seeker_can_preview_their_saved_pdf(): void
+    {
+        $seeker = $this->withResumeOnFile($this->seekerUser());
+        $this->get('/resume/file')->assertRedirect('/login');
+        $this->actingAs($this->employerUser())->get('/resume/file')->assertForbidden();
+        $this->actingAs($this->seekerUser())->get('/resume/file')->assertNotFound();
+
+        $this->actingAs($seeker)->get('/resume')->assertInertia(fn (Assert $page) => $page
+            ->where('resumeFile.name', 'Resume.pdf')->whereType('resumeFile.updated_at', 'string'));
+        $this->get('/resume/file')->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertContent(Storage::disk('uploads')->get($seeker->jobseeker->resume));
+    }
+
+    public function test_selecting_a_resume_source_requires_the_matching_input(): void
+    {
+        $seeker = $this->withResumeOnFile($this->seekerUser());
+        $job = $this->jobFor($this->employerUser());
+        $this->actingAs($seeker)->post("/apply/{$job->id}", ['resume_source' => 'upload'])
+            ->assertSessionHasErrors('resume');
+        $this->post("/apply/{$job->id}", ['resume_source' => 'saved', 'resume' => $this->pdf()])
+            ->assertSessionHasErrors('resume');
+        $this->assertDatabaseCount('applications', 0);
+        $this->post("/apply/{$job->id}", ['resume_source' => 'saved'])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('applications', 1);
+    }
+
+    public function test_new_pdf_is_shown_on_profile_and_old_application_retains_its_copy(): void
+    {
+        $this->fakeAi()->pushFailure('unavailable');
+        $seeker = $this->withResumeOnFile($this->seekerUser());
+        $old = Storage::disk('uploads')->get($seeker->jobseeker->resume);
+        $this->actingAs($seeker)->post("/apply/{$this->jobFor($this->employerUser())->id}", ['resume_source' => 'saved']);
+        $first = Application::firstOrFail();
+
+        $upload = $this->pdf();
+        $bytes = $upload->get();
+        $job = $this->jobFor($this->employerUser());
+        $this->post("/apply/{$job->id}", ['resume_source' => 'upload', 'resume' => $upload])
+            ->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->get('/resume/file')->assertContent($bytes);
+        $this->get('/resume')->assertInertia(fn (Assert $page) => $page->where('resumeFile.name', 'my-resume.pdf'));
+        $this->get("/applications/{$first->id}/resume")->assertContent($old);
+        $this->get('/applied-jobs')->assertInertia(fn (Assert $page) => $page
+            ->where('appliedJobs.0.has_resume_file', true)->missing('appliedJobs.0.resume_path'));
+    }
+
     public function test_seeker_without_a_resume_must_upload_one(): void
     {
         $seeker = $this->seekerUser();

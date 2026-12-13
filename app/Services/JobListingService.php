@@ -78,16 +78,18 @@ class JobListingService
      */
     private function resumeOnFile(Jobseeker $seeker): ?array
     {
-        if (blank($seeker->resume)) {
+        $path = $seeker->resumePath();
+        if (! $path) {
             return null;
         }
 
-        $modified = PrivateUploads::lastModified($seeker->resume);
+        $modified = PrivateUploads::lastModified($path);
         if ($modified === null) {
             return null;
         }
 
         return [
+            'name' => $seeker->resume_filename ?: 'Resume.pdf',
             'updated_at' => date(DATE_ATOM, $modified),
             'skills' => array_slice($seeker->profileSkills(), 0, 6),
         ];

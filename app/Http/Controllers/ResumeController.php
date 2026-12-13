@@ -8,6 +8,7 @@ use App\AI\AiException;
 use App\Http\Requests\Resume\UpdateProfileRequest;
 use App\Http\Requests\Resume\UploadResumeRequest;
 use App\Resume\ResumeException;
+use App\Services\PrivateUploads;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -24,10 +25,29 @@ class ResumeController extends Controller
 
         $seeker = $request->user()->jobseeker;
 
+        $path = $seeker->resumePath();
+        $modified = $path ? PrivateUploads::lastModified($path) : null;
+
         return Inertia::render('Resume/Edit', [
-            'hasResume' => filled($seeker->resume),
+            'hasResume' => $path !== null,
+            'resumeFile' => $path ? [
+                'name' => $seeker->resume_filename ?: 'Resume.pdf',
+                'updated_at' => $modified ? date(DATE_ATOM, $modified) : null,
+            ] : null,
             'profile' => $seeker->profile,
             'profileUpdatedAt' => $seeker->profile_updated_at,
+        ]);
+    }
+
+    public function file(Request $request)
+    {
+        Gate::authorize('manage-resume');
+
+        return response(PrivateUploads::download($request->user()->jobseeker->resumePath()), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="resume.pdf"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

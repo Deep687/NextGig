@@ -4,10 +4,11 @@ import PageHeader from '@/Components/UI/PageHeader.vue';
 import AccountTabs from '@/Components/UI/AccountTabs.vue';
 import { computed, ref } from 'vue';
 import { useForm, usePage } from '@inertiajs/vue3';
-import { FileText, Upload, Sparkles, X } from 'lucide-vue-next';
+import { FileText, Upload, Sparkles, X, ExternalLink, Download } from 'lucide-vue-next';
 
 const props = defineProps({
   hasResume: Boolean,
+  resumeFile: Object,
   profile: { type: Object, default: null },
   profileUpdatedAt: { type: String, default: null },
 });
@@ -24,7 +25,7 @@ const onFile = (e) => {
 };
 
 const submitUpload = () => {
-  upload.post('/resume', { forceFormData: true, preserveScroll: true });
+  upload.post('/resume', { forceFormData: true, preserveScroll: true, preserveState: 'errors' });
 };
 
 const form = useForm({
@@ -59,6 +60,28 @@ const saveProfile = () => form.put('/resume/profile', { preserveScroll: true });
         </PageHeader>
 
         <div v-if="status" class="rounded-md p-4 text-sm" :class="status.includes('fewer than expected') ? 'bg-amber-50 text-amber-900' : 'bg-green-50 text-green-800'">{{ status }}</div>
+
+        <section v-if="resumeFile" class="card card-body flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div class="flex min-w-0 flex-1 items-center gap-3">
+            <span class="rounded-lg bg-indigo-50 p-3 text-indigo-600"><FileText class="h-6 w-6" /></span>
+            <div class="min-w-0">
+              <h2 class="text-xs font-medium text-gray-500">Saved resume</h2>
+              <p class="break-words font-semibold text-gray-900">{{ resumeFile.name }}</p>
+              <p v-if="resumeFile.updated_at" class="mt-1 text-xs text-gray-500">
+                Uploaded {{ new Date(resumeFile.updated_at).toLocaleDateString(undefined, { dateStyle: 'medium' }) }}
+              </p>
+              <p v-else class="mt-1 text-xs text-amber-700">We couldn't verify this file. Try opening it or upload a replacement.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <a href="/resume/file" target="_blank" rel="noopener" class="btn-secondary btn-sm">
+              <ExternalLink class="h-4 w-4" /> View PDF
+            </a>
+            <a href="/resume/file" :download="resumeFile.name" class="btn-ghost btn-sm">
+              <Download class="h-4 w-4" /> Download
+            </a>
+          </div>
+        </section>
 
         <!-- Upload -->
         <section class="card card-body">
