@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\AI\AiProvider;
 use App\AI\FakeAiProvider;
 use App\AI\GeminiProvider;
+use App\AI\GroqProvider;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -25,6 +26,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(AiProvider::class, function () {
             return match (config('ai.provider')) {
                 'fake' => new FakeAiProvider(),
+                'groq' => new GroqProvider(
+                    config('services.groq.key'),
+                    config('services.groq.model'),
+                    config('services.groq.timeout'),
+                ),
                 default => new GeminiProvider(
                     config('services.gemini.key'),
                     config('services.gemini.model'),

@@ -4,8 +4,7 @@
 job and what's missing. Employers get a ranked, explainable shortlist and live application
 timelines. A person makes every hiring decision.
 
-Built with Laravel 12, Inertia.js + Vue 3, Tailwind CSS, MySQL, Pusher (Laravel Echo) and Google
-Gemini.
+Built with Laravel 12, Inertia.js + Vue 3, Tailwind CSS, MySQL, Pusher (Laravel Echo), Groq and Google Gemini.
 
 ## Features
 
@@ -119,7 +118,9 @@ php artisan queue:work        # match recompute + emails
 docker compose up -d minio minio-setup   # local S3 for uploads
 ```
 
-**AI:** set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`, default `gemini-3.1-flash-lite`).
+**AI:** set `AI_PROVIDER=groq` and `GROQ_API_KEY`. The default `GROQ_MODEL=openai/gpt-oss-120b`
+supports strict structured outputs. You can also use `openai/gpt-oss-20b`.
+For Gemini, set `AI_PROVIDER=gemini` and `GEMINI_API_KEY`. Requests only go to the selected provider.
 Without a key, AI features show a friendly "not configured" message; everything else works.
 `AI_PER_MINUTE` and `AI_DAILY_CAP` set the per-user limits.
 
@@ -140,14 +141,14 @@ php artisan test
 ```
 
 Tests use in-memory SQLite and a fake AI provider, so they never touch your database or call
-Gemini. CI (`.github/workflows/tests.yml`) runs the suite and a production frontend build on every
+external AI services. CI (`.github/workflows/tests.yml`) runs the suite and a production frontend build on every
 pull request.
 
 ## Project layout
 
 | Path | What's there |
 | --- | --- |
-| `app/AI` | `AiProvider` interface, Gemini and fake providers, output validation |
+| `app/AI` | `AiProvider` interface, Groq, Gemini and fake providers, output validation |
 | `app/Resume` | PDF text extraction, PII redaction, skill normalisation, profile parser |
 | `app/Matching` | Scorer, cached match service, grounded explainer |
 | `app/Employer` | Job-description writer |

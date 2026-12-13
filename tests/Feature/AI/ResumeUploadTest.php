@@ -5,6 +5,7 @@ namespace Tests\Feature\AI;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\CreatesUsers;
@@ -33,6 +34,27 @@ class ResumeUploadTest extends TestCase
             'roles' => ['Senior Laravel Developer'],
             'summary' => 'Backend developer with six years of Laravel experience.',
         ];
+    }
+
+    public function test_groq_upload_redacts_identifiers_and_saves_parsed_skills(): void
+    {
+        Storage::fake('uploads');
+        config(['ai.provider' => 'groq', 'services.groq.key' => 'test-key']);
+        Http::preventStrayRequests();
+        Http::fake(['api.groq.com/*' => Http::response([
+            'choices' => [['message' => ['content' => json_encode($this->validProfile())]]],
+        ])]);
+        $user = $this->seekerUser();
+        $this->actingAs($user)->post('/resume', ['resume' => $this->resumeFor($user)])
+            ->assertSessionHasNoErrors()->assertRedirect('/resume');
+
+        Http::assertSent(function ($request) use ($user) {
+            $text = $request['messages'][1]['content'];
+
+            return str_contains($text, 'Laravel') && ! str_contains($text, $user->email)
+                && ! str_contains($text, $user->full_name) && ! str_contains($text, '98765');
+        });
+        $this->assertContains('laravel', $user->jobseeker->fresh()->profile['skills']);
     }
 
     public function test_upload_parses_and_stores_a_reviewable_profile(): void

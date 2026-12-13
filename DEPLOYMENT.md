@@ -7,7 +7,7 @@ NextGig deploys to **Render** as a Docker web service, using `render.yaml` in th
 | App | Render free web service | Sleeps after ~15 min idle; the first request takes 30–60 s to wake it |
 | Database | Neon Postgres | ~0.5 GB |
 | Uploads | Cloudflare R2 | 10 GB |
-| AI | Gemini API (Google AI Studio) | Rate-limited |
+| AI | Groq API or Gemini API | Rate-limited |
 
 ## 1. Database: Neon
 
@@ -37,9 +37,13 @@ Create a bucket and an R2 API token. Note these four values:
    | `APP_URL` | `https://<service>.onrender.com` |
    | `DB_URL` | Neon connection string |
    | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_BUCKET`, `AWS_ENDPOINT` | R2 values |
-   | `GEMINI_API_KEY` | Key from Google AI Studio |
+   | `GROQ_API_KEY` | Server-side key from [Groq Console](https://console.groq.com/keys) |
 
 3. Click **Apply**.
+
+For an existing Render service, set `AI_PROVIDER=groq` and `GROQ_API_KEY` under **Environment**
+and redeploy to refresh cached configuration. The default model is `openai/gpt-oss-120b`.
+To switch back, set `AI_PROVIDER=gemini` and supply `GEMINI_API_KEY`. Keep keys out of Git and frontend variables.
 
 On every start, `.docker/render-start.sh` runs the migrations, runs `php artisan db:seed --class=RenderSeeder --force` to add missing registration roles and initialize the demo, caches the config and starts the queue worker and scheduler. Render checks `/up` to confirm the app is healthy. Each push to `main` redeploys.
 

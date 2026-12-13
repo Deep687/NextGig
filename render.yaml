@@ -45,5 +45,9 @@ services:
         sync: false            # R2: https://<account>.r2.cloudflarestorage.com
       - key: AWS_USE_PATH_STYLE_ENDPOINT
         value: "true"
-      - key: GEMINI_API_KEY
+      - key: AI_PROVIDER
+        value: groq
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_API_KEY
         sync: false

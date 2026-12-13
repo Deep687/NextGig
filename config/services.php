@@ -41,6 +41,12 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URL', '/auth/google/callback'),
     ],
 
+    'groq' => [
+        'key' => env('GROQ_API_KEY'),
+        'model' => env('GROQ_MODEL', 'openai/gpt-oss-120b'),
+        'timeout' => (int) env('GROQ_TIMEOUT', 25),
+    ],
+
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         // Free-tier model as of 2026-11; check https://ai.google.dev/gemini-api/docs/models before changing.
