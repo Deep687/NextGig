@@ -58,12 +58,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build PHP runtime and verify upload limits and image support
         run: docker build --target runtime -t nextgig-runtime .
-      - name: Decode a HEIC photo inside the deployment image
+      - name: Create a HEIC test photo
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y libheif-examples
+          sudo apt-get install -y libheif-examples libheif-plugin-x265
           docker run --rm nextgig-runtime php -r 'imagepng(imagecreatetruecolor(80, 64));' > sample.png
           heif-enc -o sample.heic sample.png
+      - name: Decode a HEIC photo inside the deployment image
+        run: |
           docker run --rm -i nextgig-runtime php -r '
             $photo = new Imagick();
             $photo->readImageBlob(stream_get_contents(STDIN));
