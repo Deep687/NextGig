@@ -8,6 +8,7 @@ use App\Models\Jobseeker;
 use App\Resume\ResumeProfileParser;
 use App\Resume\ResumeTextExtractor;
 use Illuminate\Http\UploadedFile;
+use App\Services\PrivateUploads;
 use Illuminate\Support\Facades\Log;
 
 class UploadResumeAction
@@ -58,8 +59,10 @@ class UploadResumeAction
 
     private function store(Jobseeker $seeker, UploadedFile $file, string $text): void
     {
+        $path = "resumes/seeker-{$seeker->id}.pdf";
+        PrivateUploads::write('resume', $path, $file->get());
         $seeker->update([
-            'resume' => $file->storeAs('resumes', "seeker-{$seeker->id}.pdf", 'uploads'),
+            'resume' => $path,
             'resume_text' => $text,
         ]);
     }

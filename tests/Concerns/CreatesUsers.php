@@ -5,20 +5,18 @@ namespace Tests\Concerns;
 use App\Models\Employer;
 use App\Models\JobListing;
 use App\Models\Jobseeker;
-use App\Models\Role;
+use Database\Seeders\RoleSeeder;
 use App\Models\User;
 
 trait CreatesUsers
 {
     /**
      * Roles are referenced by id in the registration flow (2 = Employer, 3 = Job Seeker),
-     * so create them in a fixed order.
+     * so assign explicit IDs even when PostgreSQL sequences advance between tests.
      */
     protected function seedRoles(): void
     {
-        foreach (['Admin', 'Employer', 'Job Seeker'] as $name) {
-            Role::firstOrCreate(['name' => $name]);
-        }
+        $this->seed(RoleSeeder::class);
     }
 
     protected function employerUser(): User

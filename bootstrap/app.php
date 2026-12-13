@@ -38,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             $message = match ($response->getStatusCode()) {
+                413 => 'The upload is too large. Choose a smaller file.',
                 429 => "You're doing that too often. Please wait a minute and try again.",
                 419 => 'Your session expired. Please try again.',
                 403 => "You don't have permission to do that.",

@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Storage;
+use App\Services\PrivateUploads;
 use Illuminate\Validation\Validator;
 
 class ApplyForJobRequest extends FormRequest
@@ -30,7 +30,7 @@ class ApplyForJobRequest extends FormRequest
             function (Validator $validator) {
                 $onFile = $this->user()->jobseeker->resume;
 
-                if (! $this->hasFile('resume') && (blank($onFile) || ! Storage::disk('uploads')->exists($onFile))) {
+                if (! $this->hasFile('resume') && (blank($onFile) || ! PrivateUploads::exists($onFile))) {
                     $validator->errors()->add('resume', 'Add your resume (PDF) to apply.');
                 }
             },

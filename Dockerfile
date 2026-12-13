@@ -1,5 +1,5 @@
 # Use PHP 8.2 with Apache
-FROM php:8.2-apache as base
+FROM php:8.2-apache AS runtime
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
@@ -9,6 +9,9 @@ RUN apt-get update && apt-get install -y \
     zip \
     libpng-dev \
     libjpeg-dev \
+    libwebp-dev \
+    libmagickwand-dev \
+    libheif1 \
     libfreetype6-dev \
     libonig-dev \
     libxml2-dev \
@@ -19,11 +22,19 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Install PHP extensions
-RUN docker-php-ext-configure gd --with-jpeg \
-    && docker-php-ext-install pdo_mysql pdo_pgsql mbstring exif pcntl bcmath gd
+RUN docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install pdo_mysql pdo_pgsql mbstring exif pcntl bcmath gd \
+    && pecl install imagick-3.8.0 \
+    && docker-php-ext-enable imagick
+
+# Allow Laravel to enforce 25 MiB photos and 5 MiB PDFs, including multipart overhead.
+RUN printf 'upload_max_filesize=25M\npost_max_size=32M\n' > "$PHP_INI_DIR/conf.d/nextgig-uploads.ini" \
+    && php -r 'exit(ini_get("upload_max_filesize") === "25M" && ini_get("post_max_size") === "32M" && Imagick::queryFormats("HEIC") ? 0 : 1);'
 
 # Profile crops arrive as JPEG and are re-encoded before storage.
 RUN php -r 'ob_start(); imagejpeg(imagecreatetruecolor(4, 4)); exit(imagecreatefromstring(ob_get_clean()) ? 0 : 1);'
+
+FROM runtime AS base
 
 # Enable Apache modules
 RUN a2enmod rewrite

@@ -7,7 +7,7 @@ use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\User;
 use App\Services\ProfileService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use App\Services\PrivateUploads;
 use Inertia\Inertia;
 
 class ProfileController extends Controller
@@ -42,15 +42,12 @@ class ProfileController extends Controller
     }
 
     /**
-     * Stream a user's profile photo from the private uploads disk. Signed-in users only;
+     * Serve a user's profile photo from the private uploads disk. Signed-in users only;
      * the URL carries a version so it can be cached.
      */
     public function photo(User $user)
     {
-        $disk = Storage::disk('uploads');
-        abort_unless($user->photo_path && $disk->exists($user->photo_path), 404);
-
-        return $disk->response($user->photo_path, 'photo.jpg', [
+        return response(PrivateUploads::download($user->photo_path), 200, [
             'Content-Type' => 'image/jpeg',
             'Cache-Control' => 'private, max-age=604800, immutable',
             'X-Content-Type-Options' => 'nosniff',
