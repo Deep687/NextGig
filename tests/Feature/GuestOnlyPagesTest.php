@@ -23,7 +23,7 @@ class GuestOnlyPagesTest extends TestCase
         ];
     }
 
-    /** @dataProvider guestPages */
+    #[\PHPUnit\Framework\Attributes\DataProvider('guestPages')]
     public function test_signed_in_users_are_sent_to_their_dashboard(string $url): void
     {
         $this->actingAs($this->seekerUser())->get($url)->assertRedirect('/home');

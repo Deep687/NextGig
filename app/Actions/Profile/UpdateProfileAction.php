@@ -5,7 +5,7 @@ namespace App\Actions\Profile;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use App\Services\PrivateUploads;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -16,14 +16,14 @@ class UpdateProfileAction
 
     public function execute(User $user, string $fullName, ?UploadedFile $photo = null, bool $removePhoto = false): User
     {
-        $disk = Storage::disk('uploads');
+        // Resolve storage only when a photo changes.
         $oldPhoto = $user->photo_path;
         $newPhoto = null;
 
         if ($photo) {
             // A new random name each time, so the photo URL changes and browsers never show a stale one.
             $newPhoto = 'avatars/user-'.$user->id.'-'.Str::random(12).'.jpg';
-            $disk->put($newPhoto, $this->squareJpeg($photo));
+            PrivateUploads::write('photo', $newPhoto, $this->squareJpeg($photo));
         }
 
         DB::transaction(function () use ($user, $fullName, $newPhoto, $removePhoto) {
@@ -42,7 +42,7 @@ class UpdateProfileAction
         });
 
         if ($oldPhoto && $oldPhoto !== $user->photo_path) {
-            $disk->delete($oldPhoto);
+            PrivateUploads::discard($oldPhoto);
         }
 
         return $user;
@@ -88,7 +88,11 @@ class UpdateProfileAction
             try {
                 $im = new \Imagick();
                 $im->readImageBlob($bytes);
+                $im->setFirstIterator();
                 $im->autoOrient();
+                // Reduce a full-resolution phone photo before allocating a second GD image.
+                $size = min(self::PHOTO_SIZE, $im->getImageWidth(), $im->getImageHeight());
+                $im->cropThumbnailImage($size, $size);
                 $im->setImageFormat('png');
                 $img = @imagecreatefromstring($im->getImageBlob());
                 $im->clear();

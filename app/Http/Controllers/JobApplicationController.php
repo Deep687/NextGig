@@ -8,7 +8,7 @@ use App\Http\Requests\ApplyForJobRequest;
 use App\Http\Requests\UpdateApplicationStatusRequest;
 use App\Models\Application;
 use App\Resume\ResumeException;
-use Illuminate\Support\Facades\Storage;
+use App\Services\PrivateUploads;
 use App\Models\JobListing;
 use App\Services\JobApplicationService;
 use Illuminate\Http\Request;
@@ -73,7 +73,7 @@ class JobApplicationController extends Controller
         $user = $request->user();
         $isOwner = $user->can('update', $application);
         abort_unless($isOwner || $application->jobSeeker?->user_id === $user->id, 403);
-        abort_unless($application->resume_path && Storage::disk('uploads')->exists($application->resume_path), 404);
+        $pdf = PrivateUploads::download($application->resume_path);
 
         if ($isOwner) {
             $action->markViewed($application, $user);
@@ -81,7 +81,7 @@ class JobApplicationController extends Controller
 
         $name = str($application->jobSeeker?->name ?? 'applicant')->slug().'-resume.pdf';
 
-        return Storage::disk('uploads')->response($application->resume_path, $name, [
+        return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$name.'"',
             'X-Content-Type-Options' => 'nosniff',

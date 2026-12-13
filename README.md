@@ -140,9 +140,10 @@ on refresh instead of live.
 php artisan test
 ```
 
-Tests use in-memory SQLite and a fake AI provider, so they never touch your database or call
-external AI services. CI (`.github/workflows/tests.yml`) runs the suite and a production frontend build on every
-pull request.
+Local tests default to in-memory SQLite and use simulated AI responses. CI
+(`.github/workflows/tests.yml`) runs the suite on SQLite and a disposable PostgreSQL 16 database,
+checks the Docker runtime with a HEIC image and builds the frontend. Only use an isolated test
+database for PHPUnit because the suite recreates tables.
 
 ## Project layout
 

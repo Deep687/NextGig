@@ -14,9 +14,7 @@ class UserFactory extends Factory
     protected function ensureRolesExist()
     {
         if (Role::count() === 0) {
-            Role::create(['name' => 'Admin']);
-            Role::create(['name' => 'Employer']);
-            Role::create(['name' => 'Job Seeker']);
+            (new \Database\Seeders\RoleSeeder())->run();
         }
     }
 

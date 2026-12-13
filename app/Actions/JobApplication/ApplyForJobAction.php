@@ -8,7 +8,9 @@ use App\Models\Application;
 use App\Models\JobListing;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
+use App\Services\PrivateUploads;
+use Illuminate\Support\Str;
+use Throwable;
 
 class ApplyForJobAction
 {
@@ -47,14 +49,21 @@ class ApplyForJobAction
             'resume_text' => (string) $seeker->resume_text,
             'cover_letter' => trim((string) $coverLetter),
         ]);
-        $application->transitionTo(Application::STATUS_APPLIED, $user);
 
-        // Snapshot the PDF so later resume changes don't alter what this employer received.
-        $snapshot = "applications/application-{$application->id}.pdf";
-        if ($seeker->resume && Storage::disk('uploads')->exists($seeker->resume)) {
-            Storage::disk('uploads')->delete($snapshot);
-            Storage::disk('uploads')->copy($seeker->resume, $snapshot);
-            $application->forceFill(['resume_path' => $snapshot])->save();
+        // Stage a new file before changing the application or its status history.
+        $previous = $application->resume_path;
+        $snapshot = 'applications/'.Str::uuid().'.pdf';
+        PrivateUploads::copyResume($seeker->resume, $snapshot);
+        try {
+            $application->resume_path = $snapshot;
+            $application->transitionTo(Application::STATUS_APPLIED, $user);
+        } catch (Throwable $e) {
+            PrivateUploads::discard($snapshot);
+            throw $e;
+        }
+
+        if ($previous) {
+            PrivateUploads::discard($previous);
         }
 
         event(new JobApplied($application));

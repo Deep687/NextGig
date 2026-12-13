@@ -41,8 +41,8 @@ class JobListingService
 
         if (!empty($filters['q'])) {
             $query->where(function ($q) use ($filters) {
-                $q->where('job_listings.title', 'LIKE', "%{$filters['q']}%")
-                    ->orWhere('job_listings.description', 'LIKE', "%{$filters['q']}%");
+                $q->whereLike('job_listings.title', "%{$filters['q']}%")
+                    ->orWhereLike('job_listings.description', "%{$filters['q']}%");
             });
         }
 
@@ -82,14 +82,13 @@ class JobListingService
             return null;
         }
 
-        $disk = \Illuminate\Support\Facades\Storage::disk('uploads');
-
-        if (! $disk->exists($seeker->resume)) {
+        $modified = PrivateUploads::lastModified($seeker->resume);
+        if ($modified === null) {
             return null;
         }
 
         return [
-            'updated_at' => date(DATE_ATOM, $disk->lastModified($seeker->resume)),
+            'updated_at' => date(DATE_ATOM, $modified),
             'skills' => array_slice($seeker->profileSkills(), 0, 6),
         ];
     }
