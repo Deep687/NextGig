@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Application;
+use App\Models\JobListing;
 use App\Models\JobMatch;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
@@ -56,9 +57,41 @@ class DemoSeederTest extends TestCase
         $this->assertDatabaseCount('users', 0);
 
         User::factory()->create();
-        config(['app.seed_demo' => true]);
         $this->seed(RenderSeeder::class);
         $this->assertDatabaseCount('users', 1);
+        $this->assertDatabaseCount('job_listings', 0);
+    }
+
+    public function test_render_populates_empty_job_board_without_touching_registered_users(): void
+    {
+        config(['app.seed_demo' => true]);
+        $user = User::factory()->create(['role_id' => 3]);
+        $user->jobseeker()->create(['name' => $user->full_name, 'email' => $user->email, 'skills' => 'php']);
+        $before = $user->fresh()->getAttributes();
+
+        $this->seed(RenderSeeder::class);
+        $this->seed(RenderSeeder::class);
+
+        $this->assertSame($before, $user->fresh()->getAttributes());
+        $this->assertDatabaseCount('users', 5);
+        $this->assertDatabaseCount('employers', 4);
+        $this->assertDatabaseCount('job_listings', 20);
+        $this->assertDatabaseCount('applications', 0);
+        $this->assertDatabaseMissing('users', ['email' => 'employer@nextgig.test']);
+        $this->assertFalse(JobListing::doesntHave('tags')->exists());
+        $this->assertDatabaseCount('job_matches', 20);
+        $this->actingAs($user)->get('/jobs')->assertOk()
+            ->assertInertia(fn ($page) => $page->where('jobListings.total', 20)->has('jobListings.data', 6));
+    }
+
+    public function test_render_skips_sample_jobs_when_a_listing_exists(): void
+    {
+        config(['app.seed_demo' => true]);
+        $this->seed(\Database\Seeders\RoleSeeder::class);
+        $job = JobListing::factory()->create();
+        $this->seed(RenderSeeder::class);
+        $this->assertDatabaseCount('job_listings', 1);
+        $this->assertModelExists($job);
     }
 
     public function test_reset_command_refuses_outside_demo_mode(): void

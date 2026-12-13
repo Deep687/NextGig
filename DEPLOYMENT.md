@@ -50,7 +50,8 @@ On every start, `.docker/render-start.sh` runs the migrations, runs `php artisan
 ## 4. After the first deploy
 
 - If Render's URL differs from `APP_URL`, update the variable and redeploy.
-- Render defaults to `SEED_DEMO=true`. If there are no users, this loads the public demo accounts and sample data. Set `SEED_DEMO=false` before first deployment for a private installation. Existing accounts prevent automatic demo seeding.
+- Render defaults to `SEED_DEMO=true`. A fresh database receives the full demo. If users already exist and the job board is empty, startup creates 20 sample jobs under four demo employers with randomly generated passwords. Existing listings skip both paths.
+- For a private installation set `SEED_DEMO=false`. To keep an empty board after removing sample listings, disable this setting before deleting the last listing. Disabling seeding leaves existing data in place.
 - Keep `DEMO_MODE=false` for persistent accounts. A nightly wipe requires both `DEMO_MODE=true` and `DEMO_NIGHTLY_RESET=true`.
 
 - **Google sign-in and mail:** add the same variables as your local `.env` in Render's **Environment** tab. Add `https://<service>.onrender.com/auth/google/callback` as an authorized redirect URI in Google Cloud Console.
