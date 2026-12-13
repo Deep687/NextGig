@@ -28,6 +28,8 @@ services:
       - key: LOG_CHANNEL
         value: stderr
       - key: DEMO_MODE
+        value: "false"
+      - key: SEED_DEMO
         value: "true"
       - key: UPLOADS_DISK
         value: s3

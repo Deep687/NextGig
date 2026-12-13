@@ -41,15 +41,12 @@ Create a bucket and an R2 API token. Note these four values:
 
 3. Click **Apply**.
 
-On every start, `.docker/render-start.sh` runs the migrations, caches the config and starts the queue worker and scheduler. Render checks `/up` to confirm the app is healthy. Each push to `main` redeploys.
+On every start, `.docker/render-start.sh` runs the migrations, runs `php artisan db:seed --class=RenderSeeder --force` to add missing registration roles and initialize the demo, caches the config and starts the queue worker and scheduler. Render checks `/up` to confirm the app is healthy. Each push to `main` redeploys.
 
 ## 4. After the first deploy
 
 - If Render's URL differs from `APP_URL`, update the variable and redeploy.
-- **Demo data (optional):** the free plan has no shell, so seed from your machine:
-
-  ```bash
-  DB_URL="<neon connection string>" DB_CONNECTION=pgsql php artisan db:seed --force
-  ```
+- Render defaults to `SEED_DEMO=true`. If there are no users, this loads the public demo accounts and sample data. Set `SEED_DEMO=false` before first deployment for a private installation. Existing accounts prevent automatic demo seeding.
+- Keep `DEMO_MODE=false` for persistent accounts. A nightly wipe requires both `DEMO_MODE=true` and `DEMO_NIGHTLY_RESET=true`.
 
 - **Google sign-in and mail:** add the same variables as your local `.env` in Render's **Environment** tab. Add `https://<service>.onrender.com/auth/google/callback` as an authorized redirect URI in Google Cloud Console.

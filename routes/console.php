@@ -9,6 +9,6 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote')->hourly();
 
 // On the public demo, reset to clean demo data every night so it can't stay vandalised.
-if (config('app.demo_mode')) {
+if (config('app.demo_mode') && config('app.demo_nightly_reset')) {
     Schedule::command('demo:reset --force')->dailyAt('03:00');
 }

@@ -14,6 +14,7 @@ mkdir -p storage/framework/cache storage/framework/sessions storage/framework/vi
 chown -R www-data:www-data storage bootstrap/cache
 
 php artisan migrate --force -vvv
+SEED_DEMO="${SEED_DEMO:-true}" php artisan db:seed --class=RenderSeeder --force
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache

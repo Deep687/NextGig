@@ -42,9 +42,11 @@ return [
     'debug' => (bool) env('APP_DEBUG', false),
 
     /*
-    | Public demo: enables the nightly `demo:reset` schedule and allows the command to run.
+    | Demo initialization is independent of permission to wipe the database.
     */
     'demo_mode' => (bool) env('DEMO_MODE', false),
+    'seed_demo' => (bool) env('SEED_DEMO', false),
+    'demo_nightly_reset' => (bool) env('DEMO_NIGHTLY_RESET', false),
 
     /*
     |--------------------------------------------------------------------------

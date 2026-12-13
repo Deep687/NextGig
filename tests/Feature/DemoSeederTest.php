@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\JobMatch;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
+use Database\Seeders\RenderSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -31,6 +32,33 @@ class DemoSeederTest extends TestCase
         $this->assertSame(6, Application::count());
         $this->assertGreaterThan(0, JobMatch::whereNotNull('score')->count());
         $this->assertSame('shortlisted', $seeker->jobseeker->applications()->orderBy('id')->first()->application_status);
+    }
+
+    public function test_render_seeds_demo_only_on_an_empty_install(): void
+    {
+        config(['app.seed_demo' => true]);
+        $this->seed(RenderSeeder::class);
+        $this->assertDatabaseCount('users', 6);
+        $this->assertDatabaseCount('applications', 6);
+
+        $profile = User::where('email', 'seeker@nextgig.test')->firstOrFail()->jobseeker;
+        $profile->update(['name' => 'Edited profile']);
+        $this->seed(RenderSeeder::class);
+        $this->assertSame('Edited profile', $profile->fresh()->name);
+        $this->assertDatabaseCount('users', 6);
+    }
+
+    public function test_render_preserves_private_installations(): void
+    {
+        config(['app.seed_demo' => false]);
+        $this->seed(RenderSeeder::class);
+        $this->assertDatabaseCount('roles', 3);
+        $this->assertDatabaseCount('users', 0);
+
+        User::factory()->create();
+        config(['app.seed_demo' => true]);
+        $this->seed(RenderSeeder::class);
+        $this->assertDatabaseCount('users', 1);
     }
 
     public function test_reset_command_refuses_outside_demo_mode(): void
