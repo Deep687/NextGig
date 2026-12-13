@@ -19,7 +19,11 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Install PHP extensions
-RUN docker-php-ext-install pdo_mysql pdo_pgsql mbstring exif pcntl bcmath gd
+RUN docker-php-ext-configure gd --with-jpeg \
+    && docker-php-ext-install pdo_mysql pdo_pgsql mbstring exif pcntl bcmath gd
+
+# Profile crops arrive as JPEG and are re-encoded before storage.
+RUN php -r 'ob_start(); imagejpeg(imagecreatetruecolor(4, 4)); exit(imagecreatefromstring(ob_get_clean()) ? 0 : 1);'
 
 # Enable Apache modules
 RUN a2enmod rewrite
