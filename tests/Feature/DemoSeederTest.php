@@ -9,6 +9,7 @@ use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\RenderSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class DemoSeederTest extends TestCase
@@ -82,6 +83,31 @@ class DemoSeederTest extends TestCase
         $this->assertDatabaseCount('job_matches', 20);
         $this->actingAs($user)->get('/jobs')->assertOk()
             ->assertInertia(fn ($page) => $page->where('jobListings.total', 20)->has('jobListings.data', 6));
+    }
+
+    public function test_seeker_can_open_sample_jobs_with_the_correct_application_status(): void
+    {
+        config(['app.seed_demo' => true]);
+        $user = User::factory()->create(['role_id' => 3]);
+        $seeker = $user->jobseeker()->create(['name' => $user->full_name, 'email' => $user->email]);
+        $this->seed(RenderSeeder::class);
+        [$applied, $other] = JobListing::orderBy('id')->limit(2)->get();
+        Application::factory()->create([
+            'jobSeeker_id' => $seeker->id,
+            'jobListing_id' => $applied->id,
+            'application_status' => Application::STATUS_VIEWED,
+        ]);
+
+        // SQLite ignores case in identifiers, but PostgreSQL preserves quoted column names.
+        DB::enableQueryLog();
+        $this->actingAs($user)->get("/jobs/{$applied->id}")->assertOk()
+            ->assertInertia(fn ($page) => $page->component('JobDetails')
+                ->where('job.id', $applied->id)->where('applicationStatus', 'viewed'));
+        $this->get("/jobs/{$other->id}")->assertOk()
+            ->assertInertia(fn ($page) => $page->where('applicationStatus', null));
+        $sql = implode("\n", array_column(DB::getQueryLog(), 'query'));
+        DB::disableQueryLog();
+        $this->assertStringNotContainsString('joblisting_id', $sql);
     }
 
     public function test_render_skips_sample_jobs_when_a_listing_exists(): void

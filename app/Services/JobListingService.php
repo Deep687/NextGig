@@ -59,15 +59,15 @@ class JobListingService
         $job = $this->getJobListing($jobListing);
         $user = Auth::user();
         $isJobSeeker = optional($user->role)->name === "Job Seeker";
-        $application = $isJobSeeker && $user->jobseeker
-            ? $user->jobseeker->applications()->where('joblisting_id', $jobListing->id)->first()
+        $applicationStatus = $isJobSeeker && $user->jobseeker
+            ? $user->jobseeker->applications()->whereBelongsTo($job, 'jobListing')->value('application_status')
             : null;
 
         return [
             'job' => $job,
             'isOwner' => Gate::allows('edit', $job),
             'isJobSeeker' => $isJobSeeker,
-            'applicationStatus' => $application ? $application->application_status : null,
+            'applicationStatus' => $applicationStatus,
             'match' => $isJobSeeker && $user->jobseeker ? $this->matchPayload($user->jobseeker, $job) : null,
             'resumeOnFile' => $isJobSeeker && $user->jobseeker ? $this->resumeOnFile($user->jobseeker) : null,
         ];
@@ -78,9 +78,13 @@ class JobListingService
      */
     private function resumeOnFile(Jobseeker $seeker): ?array
     {
+        if (blank($seeker->resume)) {
+            return null;
+        }
+
         $disk = \Illuminate\Support\Facades\Storage::disk('uploads');
 
-        if (blank($seeker->resume) || ! $disk->exists($seeker->resume)) {
+        if (! $disk->exists($seeker->resume)) {
             return null;
         }
 
