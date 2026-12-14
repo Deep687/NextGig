@@ -24,7 +24,24 @@ test('search, pagination and saved jobs work on a narrow phone', async ({ page }
   await expect(page).toHaveURL(/q=Developer/);
   await page.getByRole('button', { name: 'Clear all' }).click();
   await expect(page).toHaveURL(/\/jobs$/);
-  await page.getByRole('link', { name: '2', exact: true }).click();
+  const pagination = page.getByRole('navigation', { name: 'Results pages' });
+  for (const width of [320, 375, 430]) {
+    await page.setViewportSize({ width, height: 740 });
+    await expect(pagination).toBeVisible();
+    const fitsOneRow = await pagination.evaluate(nav => {
+      const visible = [...nav.children].filter(el => el.clientWidth > 0);
+      return visible.length === 5 && nav.scrollWidth <= nav.clientWidth
+        && visible.every(el => el.offsetTop === visible[0].offsetTop);
+    });
+    expect(fitsOneRow).toBe(true);
+  }
+  await page.setViewportSize({ width: 320, height: 740 });
+  await pagination.getByRole('link', { name: '2', exact: true }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await pagination.getByRole('link', { name: 'Next' }).click();
+  await expect(pagination.locator('[aria-current="page"]')).toHaveText('3');
+  await expect(pagination.getByRole('link', { name: '4', exact: true })).toBeVisible();
+  await pagination.getByRole('link', { name: 'Previous' }).click();
   await expect(page).toHaveURL(/page=2/);
   await page.getByRole('button', { name: /^Save / }).first().click();
   await expect(page.getByRole('button', { name: /^Unsave / })).toBeVisible();
