@@ -174,8 +174,8 @@ const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, {
                 <td class="px-4 py-3">
                   <div class="flex items-center gap-2">
                     <span class="font-medium text-gray-900">{{ a.job_seeker?.name || 'Applicant' }}</span>
-                    <Link v-if="a.job_seeker?.user_id" :href="`/messages/${a.job_seeker.user_id}?job=${a.jobListing_id}`" class="text-gray-400 hover:text-indigo-600" title="Message applicant">
-                      <MessageSquare class="h-4 w-4" />
+                    <Link v-if="a.job_seeker?.user_id" :href="`/messages/${a.job_seeker.user_id}?job=${a.jobListing_id}`" class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50" :aria-label="`Message ${a.job_seeker.name || 'applicant'}`">
+                      <MessageSquare class="h-4 w-4" /> Message
                     </Link>
                   </div>
                   <p class="text-xs text-gray-500">Applied {{ formatDate(a.created_at) }}</p>

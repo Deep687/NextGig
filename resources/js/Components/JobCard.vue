@@ -31,11 +31,9 @@
           <span class="font-medium">Posted on:</span>
           <span class="ml-1">{{ new Date(job.created_at).toLocaleDateString() }}</span>
         </div>
-        <div v-if="job.tags?.length" class="flex items-center text-sm text-gray-600">
-          <span class="font-medium">Tags:</span>
-          <span v-for="(tag, index) in job.tags" :key="tag.id" class="ml-1">
-            {{ tag.name }}<span v-if="index < job.tags.length - 1">, </span>
-          </span>
+        <div v-if="job.tags?.length" class="flex flex-wrap gap-1.5 pt-1" aria-label="Job tags">
+          <span v-for="tag in job.tags.slice(0, 5)" :key="tag.id" class="badge max-w-full bg-indigo-50 text-indigo-700">{{ tag.name }}</span>
+          <span v-if="job.tags.length > 5" class="badge bg-gray-100 text-gray-600">+{{ job.tags.length - 5 }} more</span>
         </div>
       </div>
     </div>

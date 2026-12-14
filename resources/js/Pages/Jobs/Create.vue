@@ -1,4 +1,5 @@
 <script setup>
+import TagPicker from '@/Components/TagPicker.vue';
 import { computed, watch, onMounted, ref } from 'vue';
 import axios from 'axios';
 import { Sparkles } from 'lucide-vue-next';
@@ -89,12 +90,17 @@ const saveFormToStorage = () => {
 
 // Clear form and storage
 const clearForm = () => {
+  form.defaults({ title: '', description: '', salary: '', min_years_experience: '', tags: [] });
   form.reset();
+  form.clearErrors();
+  draftNotes.value = '';
+  draftError.value = '';
+  draftNewSkills.value = [];
   localStorage.removeItem(STORAGE_KEY);
 };
 
 // Watch for changes in form data
-watch(() => [form.title, form.description, form.salary], saveFormToStorage, { deep: true });
+watch(() => [form.title, form.description, form.salary, form.min_years_experience, form.tags], saveFormToStorage, { deep: true });
 
 // Form Submission
 const submit = () => {
@@ -169,7 +175,7 @@ onMounted(() => {
         <!-- Form Card -->
         <div class="mt-8">
           <form @submit.prevent="submit" class="space-y-8">
-            <div class="bg-white p-8 rounded-xl shadow-md">
+            <div class="card card-body">
                 <div class="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
                     <div class="sm:col-span-6">
                         <label for="title" class="block text-sm font-medium text-gray-700">Job Title</label>
@@ -229,7 +235,7 @@ onMounted(() => {
                             <span v-if="draftError" class="text-sm text-red-600">{{ draftError }}</span>
                         </div>
                         <p v-if="draftNewSkills.length" class="mt-2 text-xs text-indigo-800">
-                            Suggested skills without a tag yet: <strong>{{ draftNewSkills.join(', ') }}</strong>. Create them in the <Link href="/tags" class="underline">Tag Manager</Link> if you want them used for matching.
+                            Suggested skills without a tag yet: <strong>{{ draftNewSkills.join(', ') }}</strong>. Add them under Job tags below to include them in matching.
                         </p>
                     </div>
 
@@ -244,37 +250,12 @@ onMounted(() => {
                 </div>
             </div>
 
-            <div class="bg-white p-8 rounded-xl shadow-md">
-                <h3 class="text-lg font-medium text-gray-900">Job Tags</h3>
-                <p class="mt-1 text-sm text-gray-500">Select tags that best describe this role. You can manage your tags in the <Link href="/tags" class="text-indigo-600 hover:text-indigo-500 underline">Tag Manager</Link>.</p>
-                
-                <div v-if="tagsList.length > 0" class="mt-4 flex flex-wrap gap-3">
-                    <div v-for="tag in tagsList" :key="tag.id">
-                        <input 
-                          type="checkbox"
-                          :id="'tag-' + tag.id"
-                          :value="tag.id"
-                          v-model="form.tags"
-                          class="hidden"
-                          @change="saveFormToStorage"
-                        />
-                        <label 
-                          :for="'tag-' + tag.id" 
-                          class="cursor-pointer px-3 py-1.5 text-sm rounded-full border transition-colors"
-                          :class="form.tags.includes(tag.id) ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'"
-                        >
-                          {{ tag.name }}
-                        </label>
-                    </div>
-                </div>
-                <div v-else class="mt-4 text-center py-6 text-gray-500 bg-gray-50 rounded-lg border border-dashed">
-                  <p>No tags available.</p>
-                  <p class="text-sm">Visit the <Link href="/tags" class="text-indigo-600 hover:text-indigo-500 font-medium">Tag Manager</Link> to create some.</p>
-                </div>
+            <div class="card card-body">
+              <TagPicker v-model="form.tags" :tags="tagsList" :errors="form.errors" />
             </div>
 
             <!-- Action Buttons -->
-            <div class="flex justify-end gap-4">
+            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <button 
                 type="button" 
                 @click="clearForm"

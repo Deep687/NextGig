@@ -31,22 +31,24 @@ class JobListingService
             $query->orderByRaw('job_matches.score IS NULL')->orderByDesc('job_matches.score');
         }
 
-        $query->latest('job_listings.created_at');
+        $query->latest('job_listings.created_at')->orderByDesc('job_listings.id');
 
-        if (!empty($filters['tag'])) {
+        if (is_string($filters['tag'] ?? null) && filled($filters['tag'])) {
             $query->whereHas('tags', function ($q) use ($filters) {
                 $q->where('name', $filters['tag']);
             });
         }
 
-        if (!empty($filters['q'])) {
+        if (is_string($filters['q'] ?? null) && filled($filters['q'])) {
             $query->where(function ($q) use ($filters) {
                 $q->whereLike('job_listings.title', "%{$filters['q']}%")
-                    ->orWhereLike('job_listings.description', "%{$filters['q']}%");
+                    ->orWhereLike('job_listings.description', "%{$filters['q']}%")
+                    ->orWhereHas('employer', fn ($company) => $company->whereLike('name', "%{$filters['q']}%"))
+                    ->orWhereHas('tags', fn ($tag) => $tag->whereLike('tags.name', "%{$filters['q']}%"));
             });
         }
 
-        return $query->paginate(6)->withQueryString();
+        return $query->paginate(6)->withPath('/jobs')->appends(collect($filters)->only(['q', 'tag', 'sort'])->all());
     }
 
     public function getJobListing(JobListing $jobListing)
@@ -112,8 +114,14 @@ class JobListingService
         ];
     }
 
+    public function getFilterTags()
+    {
+        return Tag::select('id', 'name')->has('jobListings')->withCount('jobListings')
+            ->orderByRaw('LOWER(name)')->get();
+    }
+
     public function getTags()
     {
-        return Tag::all();
+        return Tag::orderByRaw('LOWER(name)')->get(['id', 'name']);
     }
 }

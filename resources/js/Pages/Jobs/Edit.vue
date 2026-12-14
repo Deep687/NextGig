@@ -1,8 +1,8 @@
 <script setup>
 import AppLayout from '@/Layout/AppLayout.vue';
 import { useForm } from '@inertiajs/vue3';
-import { Link } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import TagPicker from '@/Components/TagPicker.vue';
+import { ref } from 'vue';
 
 const props = defineProps({
     job: Object,
@@ -25,22 +25,14 @@ const confirmDelete = () => {
 // Add ref for controlling edit modal visibility
 const showEditModal = ref(false);
 
-// Initialize selectedTags with job's existing tags
-const selectedTags = ref(props.job.tags ? props.job.tags.map(tag => tag.id) : []);
-
 const form = useForm({
     title: props.job.title || '',
     description: props.job.description || '',
     salary: Math.round(props.job.salary) || 0,
     min_years_experience: props.job.min_years_experience ?? '',
     employer_id: props.job.employer_id || null,
-    tags: selectedTags.value
+    tags: props.job.tags?.map(tag => tag.id) ?? []
 });
-
-// Watch for changes in selectedTags and update the form accordingly
-watch(selectedTags, (newTags) => {
-    form.tags = newTags;
-}, { deep: true });
 
 const submit = () => {
     showEditModal.value = true;
@@ -54,8 +46,8 @@ const confirmEdit = () => {
 
 <template>
     <AppLayout>
-        <div class="max-w-2xl mx-auto p-6">
-            <h1 class="text-4xl font-bold mb-6 text-gray-800">Edit this job</h1>
+        <div class="page-narrow max-w-2xl">
+            <h1 class="text-2xl sm:text-3xl font-bold mb-6 text-gray-800">Edit this job</h1>
             <!-- Removed nested form which was causing issues -->
             <form @submit.prevent="submit" class="space-y-6">
                 <div class="form-group">
@@ -76,12 +68,8 @@ const confirmEdit = () => {
                         form.errors.description }}</p>
                 </div>
                 <div class="form-group">
-                    <label for="employer_id" class="block text-sm font-medium text-gray-700 mb-1">
-                        Employer ID:
-                    </label>
-                    <input type="number" v-model="form.employer_id" id="employer_id"
-                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-500"
-                        readonly />
+                    <p class="label">Employer</p>
+                    <p class="mt-1 text-sm text-gray-700">{{ job.employer?.name }}</p>
                     <p v-if="form.errors.employer_id" class="text-red-500 text-sm mt-1">{{
                         form.errors.employer_id }}</p>
                 </div>
@@ -101,41 +89,9 @@ const confirmEdit = () => {
                         class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-500" />
                     <p v-if="form.errors.min_years_experience" class="text-red-500 text-sm mt-1">{{ form.errors.min_years_experience }}</p>
                 </div>
-                <div>
-                    <label class="block font-medium text-lg">Select Tags:</label>
-                
-                    <div class="flex flex-wrap gap-4 mt-4">
+                <TagPicker v-model="form.tags" :tags="tags" :errors="form.errors" />
 
-                        <div class="flex flex-wrap gap-3">
-                            <div v-for="tag in tags" :key="tag.id" 
-                                class="flex items-center px-4 py-2 bg-white rounded-full border border-gray-200 shadow-sm hover:border-blue-400 transition-colors">
-                                <input 
-                                    type="checkbox"
-                                    :id="'tag-' + tag.id"
-                                    :value="tag.id"
-                                    v-model="selectedTags" 
-                                    class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                                />
-                                <label :for="'tag-' + tag.id" class="ml-2 text-gray-700 cursor-pointer select-none">
-                                    {{ tag.name }}
-                                </label>
-                            </div>
-
-                            <div v-if="tags.length === 0" 
-                                class="w-full text-center py-4 text-gray-500 bg-white rounded-lg border border-gray-200">
-                                <span class="block mb-1">No tags available</span>
-                                <span class="text-sm">Create some tags in the Tag Manager</span>
-                            </div>
-                        </div>
-                        <div class="w-full">
-                            <p class="text-gray-600 mb-4">
-                                Want to add custom tags? Visit the <Link href="/tags" class="text-blue-600 hover:text-blue-800 underline">Tag Manager</Link>
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="w-full flex justify-between">
+                <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
                     <button type="button" @click="deleteJob"
                         class="border bg-red-500 text-white border-white px-6 py-3 rounded-lg shadow-md font-medium hover:bg-white hover:text-gray-600 transition"
                         :disabled="form.processing">

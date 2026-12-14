@@ -45,7 +45,7 @@ class JobListingController extends Controller
     public function jobs(Request $request)
     {
         $jobListings = $this->jobListingService->getJobListings($request->all(), $this->seeker($request));
-        $tags = $this->jobListingService->getTags();
+        $tags = $this->jobListingService->getFilterTags();
         $isEmployer = auth()->user()?->role->name === 'Employer';
 
         return Inertia::render('Jobs', [

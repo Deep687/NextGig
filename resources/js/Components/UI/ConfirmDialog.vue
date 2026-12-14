@@ -16,7 +16,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
 
 <template>
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click="emit('cancel')">
-    <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" role="alertdialog" aria-modal="true" :aria-label="title" @click.stop>
+    <div class="max-h-full w-full max-w-sm overflow-y-auto [overflow-wrap:anywhere] rounded-2xl bg-white p-6 shadow-xl" role="alertdialog" aria-modal="true" :aria-label="title" @click.stop>
       <h3 class="text-base font-semibold text-gray-900">{{ title }}</h3>
       <p v-if="message" class="mt-2 text-sm text-gray-600">{{ message }}</p>
       <div class="mt-6 flex justify-end gap-2">

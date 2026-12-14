@@ -1,14 +1,13 @@
 <script setup>
 import AppLayout from '../Layout/AppLayout.vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import Pagination from '../Components/Pagination.vue';
-import axios from 'axios';
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, watch } from 'vue';
 import JobCard from '@/Components/JobCard.vue';
 import PageHeader from '@/Components/UI/PageHeader.vue';
 import Tabs from '@/Components/UI/Tabs.vue';
 import withRecentlyPostedBanner from '@/Components/withRecentlyPostedBanner.vue';
-import { ChevronLeftIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-vue-next';
+import { PlusIcon, SearchIcon } from 'lucide-vue-next';
 
 // Props
 const props = defineProps({
@@ -29,120 +28,35 @@ const props = defineProps({
     default: () => []
   }
 });
-const searchQuery = ref('');
-const searchJobs =async(e)=>{
-  e.preventDefault();
-  isLoading.value = true;
-  try {
-    const response = await axios.get('/search', {
-      params: { q: searchQuery.value, ...sortParam() },
-    });
-    jobListingsData.value=response.data.searchResults;
-  } catch (error) {
-      console.error('Search request failed:', error);
-  } finally {
-      isLoading.value = false;
-  }
+
+const page = usePage();
+const params = computed(() => new URL(page.url, window.location.origin).searchParams);
+const keyword = computed(() => params.value.get('q') || '');
+const selectedTag = computed(() => params.value.get('tag') || '');
+const sortByMatch = computed(() => props.isJobSeeker && params.value.get('sort') === 'match');
+const searchQuery = ref(keyword.value);
+const busy = ref(false);
+const filtered = computed(() => keyword.value || selectedTag.value);
+watch(() => page.url, () => { searchQuery.value = keyword.value; });
+
+function browse({ q = searchQuery.value.trim(), tag = selectedTag.value, match = sortByMatch.value } = {}) {
+  if (busy.value) return;
+  busy.value = true;
+  router.get('/jobs', {
+    ...(q && { q }),
+    ...(tag && { tag }),
+    ...(match && { sort: 'match' }),
+  }, {
+    preserveScroll: true,
+    preserveState: true,
+    onFinish: () => { busy.value = false; },
+  });
 }
-
-const removeSearchFilter = () => {
+const setTab = key => browse({ match: key === 'match' });
+function clearFilters() {
   searchQuery.value = '';
-  jobListingsData.value = props.jobListings;
-};
-
-
-const handleBack = () => {
-  window.history.back();
-};
-
-
-
-// Reactive state
-const jobListingsData = ref(props.jobListings);
-const isLoading = ref(false);
-const selectedTag = ref('');
-const sortByMatch = ref(new URLSearchParams(window.location.search).get('sort') === 'match');
-const sortParam = () => (sortByMatch.value ? { sort: 'match' } : {});
-
-const setTab = (key) => {
-  if ((key === 'match') !== sortByMatch.value) toggleMatchSort();
-};
-
-const toggleMatchSort = async () => {
-  sortByMatch.value = !sortByMatch.value;
-  const url = new URL(window.location);
-  sortByMatch.value ? url.searchParams.set('sort', 'match') : url.searchParams.delete('sort');
-  window.history.replaceState({}, '', url);
-  await filterJobs(selectedTag.value);
-};
-
-// API calls
-const filterJobs = async (tag) => {
-    isLoading.value = true;
-  try {
-
-    selectedTag.value = tag;
-
-    const response = await axios.get('/filter', {
-      params: { tag, ...sortParam() }
-    });
-
-    jobListingsData.value = response.data.jobListings;
-
-
-  } catch (error) {
-    console.error('Error filtering jobs:', error);
-  } finally {
-      isLoading.value = false;
-  }
-};
-
-const handlePageChange = async (page) => {
-  try {
-    isLoading.value = true;
-    const response = await axios.get('/filter', {
-      params: {
-        tag: selectedTag.value,
-        page,
-        ...sortParam()
-      }
-    });
-
-    jobListingsData.value = response.data.jobListings;
-
-    // Update URL
-    const url = new URL(window.location);
-    if (page > 1) {
-      url.searchParams.set('page', page);
-    } else {
-      url.searchParams.delete('page');
-    }
-    window.history.pushState({}, '', url);
-
-  } catch (error) {
-    console.error('Error changing page:', error);
-  } finally {
-    isLoading.value = false;
-  }
-};
-
-// Initialize with URL params
-onMounted(() => {
-  const urlParams = new URLSearchParams(window.location.search);
-  const tagFromUrl = urlParams.get('tag');
-  if (tagFromUrl) {
-    filterJobs(tagFromUrl);
-  }
-});
-
-// Computed properties
-const hasJobs = computed(() =>
-  jobListingsData.value?.data?.length > 0
-);
-
-const showPagination = computed(() =>
-  jobListingsData.value?.links?.length > 3
-);
+  browse({ q: '', tag: '' });
+}
 </script>
 
 <template>
@@ -158,90 +72,46 @@ const showPagination = computed(() =>
           </template>
         </PageHeader>
 
-        <!-- Filters Panel -->
-        <div class="card card-body space-y-6">
-            <!-- Search Form -->
-            <form @submit.prevent="searchJobs">
-                <label for="search" class="block text-sm font-medium text-gray-700">Search by keyword</label>
-                <div class="mt-1 flex rounded-md shadow-sm">
-                    <div class="relative min-w-0 flex-grow focus-within:z-10">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <SearchIcon class="h-5 w-5 text-gray-400" />
-                        </div>
-                        <input 
-                            v-model="searchQuery" 
-                            type="search" 
-                            id="search"
-                            placeholder="e.g., 'Software Engineer' or 'React'" 
-                            class="block w-full pl-10 pr-8 py-2 border-gray-300 rounded-none rounded-l-md placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                        />
-                         <button v-if="searchQuery" @click="removeSearchFilter" type="button" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600">
-                            <XIcon class="h-5 w-5" />
-                        </button>
-                    </div>
-                    <button type="submit" class="relative -ml-px inline-flex items-center space-x-2 px-4 py-2 border border-gray-300 text-sm font-medium rounded-r-md text-gray-700 bg-gray-50 hover:bg-gray-100 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500">
-                        <span>Search</span>
-                    </button>
-                </div>
-            </form>
-            
-            <!-- Tags Filter -->
-            <div v-if="tags?.length" class="pt-6 border-t border-gray-200">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-medium text-gray-700">Filter by Tags</h3>
-                    <button v-if="selectedTag" @click="filterJobs('')" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">Clear Filter</button>
-                </div>
-                <div class="mt-2 flex flex-wrap gap-2">
-                    <button
-                        v-for="tag in tags"
-                        :key="tag.id"
-                        @click="filterJobs(tag.name)"
-                        :disabled="isLoading"
-                        :class="[
-                            'px-3 py-1 text-sm rounded-full transition-colors',
-                            selectedTag === tag.name ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-800 hover:bg-gray-300'
-                        ]"
-                    >
-                        {{ tag.name }}
-                    </button>
-                </div>
-            </div>
+      <form class="card space-y-4 p-4 sm:p-5" @submit.prevent="browse()">
+        <div class="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_14rem_auto]">
+          <label class="min-w-0 sm:col-span-2 md:col-span-1">
+            <span class="label mb-1">Search jobs</span>
+            <input v-model="searchQuery" type="search" class="input" placeholder="Job title, company or skill"
+              @search="!searchQuery && keyword && browse({ q: '' })" />
+          </label>
+          <label class="min-w-0">
+            <span class="label mb-1">Filter by tag</span>
+            <select class="input" :value="selectedTag" :disabled="busy" @change="browse({ tag: $event.target.value })">
+              <option value="">All tags</option>
+              <option v-if="selectedTag && !tags.some(t => t.name === selectedTag)" :value="selectedTag">{{ selectedTag }}</option>
+              <option v-for="tag in tags" :key="tag.id" :value="tag.name">{{ tag.name }} ({{ tag.job_listings_count }})</option>
+            </select>
+          </label>
+          <button type="submit" class="btn-primary" :disabled="busy"><SearchIcon class="h-4 w-4" /> Search</button>
         </div>
+      </form>
 
-        <!-- Loading or Content -->
-        <div class="mt-8">
-            <div v-if="isLoading" class="text-center py-16">
-                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto"></div>
-                <p class="mt-2 text-sm text-gray-600">Loading...</p>
-            </div>
-            <div v-else>
-                <div v-if="hasJobs" class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                  <Link 
-                    v-for="job in jobListingsData.data" 
-                    :key="job.id" 
-                    :href="`/jobs/${job.id}`"
-                    class="block"
-                  >
-                    <withRecentlyPostedBanner :job="job">
-                      <JobCard :job="job" />
-                    </withRecentlyPostedBanner>
-                  </Link>
-                </div>
-                <div v-else class="text-center py-16">
-                  <h3 class="text-lg font-medium text-gray-900">No job listings found</h3>
-                  <p class="mt-1 text-sm text-gray-500">Try adjusting your search or filters.</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Pagination -->
-        <Pagination 
-          v-if="showPagination"
-          :links="jobListingsData.links"
-          @page-changed="handlePageChange"
-          class="mt-10" 
-        />
+      <div class="my-5 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p role="status" class="text-gray-600">
+          <template v-if="busy">Updating jobs…</template>
+          <template v-else>{{ jobListings.total }} {{ jobListings.total === 1 ? 'job' : 'jobs' }}<span v-if="keyword"> for “{{ keyword }}”</span><span v-if="selectedTag"> tagged {{ selectedTag }}</span></template>
+        </p>
+        <button v-if="filtered" type="button" class="font-medium text-indigo-700 hover:underline" :disabled="busy" @click="clearFilters">Clear filters</button>
       </div>
-    
+
+      <div v-if="jobListings.data.length" class="grid gap-5 md:grid-cols-2 lg:grid-cols-3" :aria-busy="busy">
+        <Link v-for="job in jobListings.data" :key="job.id" :href="'/jobs/' + job.id" class="block min-w-0">
+          <withRecentlyPostedBanner :job="job">
+            <JobCard :job="job" />
+          </withRecentlyPostedBanner>
+        </Link>
+      </div>
+      <div v-else class="card px-4 py-12 text-center">
+        <h3 class="card-title">{{ filtered ? 'No jobs match these filters' : 'No jobs to show on this page' }}</h3>
+        <p class="mt-2 text-sm text-gray-600">{{ filtered ? 'Try another keyword or choose a different tag.' : 'Check back later for new openings.' }}</p>
+        <Link v-if="jobListings.current_page > 1" href="/jobs" class="btn-secondary mt-4">Back to all jobs</Link>
+      </div>
+      <Pagination v-if="jobListings.last_page > 1" :links="jobListings.links" />
+    </div>
   </AppLayout>
 </template>

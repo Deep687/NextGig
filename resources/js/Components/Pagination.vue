@@ -1,28 +1,22 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 
-defineProps({
-  links: {
-    type: Array,
-    required: true
-  }
-});
+defineProps({ links: { type: Array, required: true } });
+const label = text => text.replace('&laquo;', '«').replace('&raquo;', '»');
 </script>
 
 <template>
-  <nav class="mt-6 flex flex-wrap justify-center space-x-1">
-    <template v-for="link in links" :key="link.label">
-      <Link 
-        preserve-scroll
-        :href="link.url ?? ''"
-        v-html="link.label"
-        class="px-2 py-1 xl:px-4 xl:py-2 text-xs xl:text-sm font-medium transition-all rounded-md border"
-        :class="{
-          'bg-black text-white border-gray-800 shadow-md': link.active,
-          'text-gray-700 border-gray-300 hover:bg-gray-100': !link.active && link.url,
-          'text-gray-400 cursor-not-allowed border-gray-200': !link.url
-        }"
-      />
+  <nav aria-label="Job results pages" class="mt-6 flex flex-wrap justify-center gap-1">
+    <template v-for="(link, index) in links" :key="index">
+      <Link v-if="link.url && !link.active" :href="link.url"
+        class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border bg-white px-3 text-sm font-medium text-gray-700 hover:border-indigo-400 hover:text-indigo-700">
+        {{ label(link.label) }}
+      </Link>
+      <span v-else :aria-current="link.active ? 'page' : undefined"
+        class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg px-3 text-sm"
+        :class="link.active ? 'bg-indigo-600 font-semibold text-white' : 'text-gray-500'">
+        {{ label(link.label) }}
+      </span>
     </template>
   </nav>
 </template>

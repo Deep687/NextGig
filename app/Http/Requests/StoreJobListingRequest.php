@@ -27,7 +27,7 @@ class StoreJobListingRequest extends FormRequest
             'min_years_experience' => 'nullable|integer|min:0|max:40',
             'employer_id' => 'required|exists:employers,id',
             'tags' => 'nullable|array',
-            'tags.*' => 'exists:tags,id',
+            'tags.*' => 'integer|distinct|exists:tags,id',
         ];
     }
 }
