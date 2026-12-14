@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import { MessageSquare, ChevronDown, User, FileText, Tag, Info, LogOut } from 'lucide-vue-next';
+import { Bell, MessageSquare, ChevronDown, User, FileText, Tag, Info, LogOut } from 'lucide-vue-next';
 import { useNotificationStore } from '../store/notifications';
 import Avatar from '@/Components/Chat/Avatar.vue';
 import { primaryNav, isActive, ROLE_EMPLOYER, ROLE_SEEKER } from '@/utils/nav';
@@ -58,6 +58,10 @@ const roleLabel = computed(() => (roleId.value === ROLE_EMPLOYER ? 'Employer' : 
 
       <div class="ml-auto flex items-center gap-2">
         <template v-if="user">
+          <Link href="/notifications" aria-label="Notifications" class="relative rounded-full p-2 text-gray-600 hover:bg-indigo-50">
+            <Bell class="h-5 w-5" />
+            <span v-if="$page.props.unreadNotices" class="absolute -right-1 top-0 rounded-full bg-indigo-600 px-1 text-[10px] font-bold text-white">{{ $page.props.unreadNotices }}</span>
+          </Link>
           <!-- Inbox -->
           <Link href="/messages" class="relative hidden rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-800 md:block"
             :class="{ 'text-indigo-600': isActive($page.url, '/messages') }" aria-label="Inbox">

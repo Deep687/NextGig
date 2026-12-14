@@ -4,7 +4,38 @@
 job and what's missing. Employers get a ranked, explainable shortlist and live application
 timelines. A person makes every hiring decision.
 
-Built with Laravel 12, Inertia.js + Vue 3, Tailwind CSS, MySQL, Pusher (Laravel Echo), Groq and Google Gemini.
+Built with Laravel 12, Inertia.js + Vue 3, Tailwind CSS, PostgreSQL or MySQL, Pusher (Laravel Echo), Groq and Google Gemini.
+
+## Job search
+
+Sign-in is required to browse listings. Job seekers can filter and save jobs, choose a saved
+resume or upload one when applying, withdraw applications and respond to interview invitations.
+Employers can set expiry dates, close or reopen jobs and schedule interviews. Both roles have
+an activity inbox.
+
+![Desktop job search with sample listings](docs/jobs-1280.png)
+
+<details>
+<summary>Mobile job search</summary>
+
+![Mobile job search with sample listings](docs/jobs-375.png)
+
+</details>
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Vue[Vue and Inertia] --> Laravel[Laravel routes and authorization]
+    Laravel --> Services[Hiring and matching services]
+    Services --> DB[(Relational database)]
+    Services --> Files[Private resume storage]
+    Services --> AI[Groq or Gemini]
+    Services --> Events[Events and queued work]
+    Events --> Pusher[Broadcasts and email]
+```
+
+Run `php artisan migrate` when upgrading. The Render startup script runs migrations automatically.
 
 ## Features
 
@@ -144,6 +175,21 @@ Local tests default to in-memory SQLite and use simulated AI responses. CI
 (`.github/workflows/tests.yml`) runs the suite on SQLite and a disposable PostgreSQL 16 database,
 checks the Docker runtime with a HEIC image and builds the frontend. Only use an isolated test
 database for PHPUnit because the suite recreates tables.
+
+### Browser checks
+
+With Composer dependencies and PHP SQLite installed, run the following from the project root.
+On Windows the tests use Edge and you can skip the Chromium installation.
+
+```sh
+npm ci
+npm run build
+npx playwright install chromium
+npm run test:browser
+```
+
+Playwright starts a local server with a temporary SQLite database and sample listings.
+The tests cover sign-in requirements, mobile search, pagination, saved jobs and employer tag controls.
 
 ## Project layout
 

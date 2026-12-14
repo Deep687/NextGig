@@ -35,7 +35,8 @@ class JobApplicationController extends Controller
     public function apply(ApplyForJobRequest $request, JobListing $jobListing, ApplyForJobAction $action)
     {
         try {
-            $result = $action->execute($request->user(), $jobListing, $request->file('resume'), $request->validated('cover_letter'));
+            $result = $action->execute($request->user(), $jobListing, $request->file('resume'), $request->validated('cover_letter'),
+                $request->input('resume_source') === 'version' ? $request->integer('version_id') : null);
         } catch (ResumeException $e) {
             return back()->withErrors(['resume' => $e->userMessage()]);
         }

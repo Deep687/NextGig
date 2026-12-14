@@ -1,4 +1,5 @@
 <script setup>
+import JobFields from '@/Components/JobFields.vue';
 import TagPicker from '@/Components/TagPicker.vue';
 import { computed, watch, onMounted, ref } from 'vue';
 import axios from 'axios';
@@ -48,6 +49,8 @@ const loadFormFromStorage = () => {
           employer_name: employerName.value,
           salary: parsedData.salary || '',
           min_years_experience: parsedData.min_years_experience ?? '',
+          location: parsedData.location || '', work_mode: parsedData.work_mode || '',
+          employment_type: parsedData.employment_type || '', expires_on: parsedData.expires_on || '',
           tags: parsedData.tags || [],
         };
       }
@@ -64,6 +67,7 @@ const loadFormFromStorage = () => {
     employer_name: employerName.value,
     salary: '',
     min_years_experience: '',
+    location: '', work_mode: '', employment_type: '', expires_on: '',
     tags: [],
   };
 };
@@ -80,6 +84,8 @@ const saveFormToStorage = () => {
       employer_id: form.employer_id,
       salary: form.salary,
       min_years_experience: form.min_years_experience,
+      location: form.location, work_mode: form.work_mode,
+      employment_type: form.employment_type, expires_on: form.expires_on,
       tags: form.tags,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
@@ -90,7 +96,7 @@ const saveFormToStorage = () => {
 
 // Clear form and storage
 const clearForm = () => {
-  form.defaults({ title: '', description: '', salary: '', min_years_experience: '', tags: [] });
+  form.defaults({ location: '', work_mode: '', employment_type: '', expires_on: '', title: '', description: '', salary: '', min_years_experience: '', tags: [] });
   form.reset();
   form.clearErrors();
   draftNotes.value = '';
@@ -100,7 +106,7 @@ const clearForm = () => {
 };
 
 // Watch for changes in form data
-watch(() => [form.title, form.description, form.salary, form.min_years_experience, form.tags], saveFormToStorage, { deep: true });
+watch(() => [form.title, form.description, form.salary, form.min_years_experience, form.tags, form.location, form.work_mode, form.employment_type, form.expires_on], saveFormToStorage, { deep: true });
 
 // Form Submission
 const submit = () => {
@@ -251,6 +257,8 @@ onMounted(() => {
             </div>
 
             <div class="card card-body">
+              <JobFields :form="form" />
+              <div class="my-5 border-t" />
               <TagPicker v-model="form.tags" :tags="tagsList" :errors="form.errors" />
             </div>
 

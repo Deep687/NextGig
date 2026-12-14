@@ -6,7 +6,7 @@ const label = text => text.replace('&laquo;', '«').replace('&raquo;', '»');
 </script>
 
 <template>
-  <nav aria-label="Job results pages" class="mt-6 flex flex-wrap justify-center gap-1">
+  <nav aria-label="Results pages" class="mt-6 flex flex-wrap justify-center gap-1">
     <template v-for="(link, index) in links" :key="index">
       <Link v-if="link.url && !link.active" :href="link.url"
         class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border bg-white px-3 text-sm font-medium text-gray-700 hover:border-indigo-400 hover:text-indigo-700">

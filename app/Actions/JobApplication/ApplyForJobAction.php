@@ -23,9 +23,13 @@ class ApplyForJobAction
      *
      * @throws \App\Resume\ResumeException  the uploaded PDF has no readable text
      */
-    public function execute(User $user, JobListing $jobListing, ?UploadedFile $resume, ?string $coverLetter): array
+    public function execute(User $user, JobListing $jobListing, ?UploadedFile $resume, ?string $coverLetter, ?int $versionId = null): array
     {
+        if (! $jobListing->is_open) {
+            return ['error' => 'This job is no longer accepting applications.'];
+        }
         $seeker = $user->jobseeker;
+        $version = $versionId ? $seeker->versions()->findOrFail($versionId) : null;
 
         $application = Application::where('jobListing_id', $jobListing->id)
             ->where('jobSeeker_id', $seeker->id)
@@ -46,17 +50,27 @@ class ApplyForJobAction
             'jobSeeker_id' => $seeker->id,
         ]);
         $application->fill([
-            'resume_text' => (string) $seeker->resume_text,
+            'resume_text' => (string) ($version?->content ?? $seeker->resume_text),
             'cover_letter' => trim((string) $coverLetter),
         ]);
 
         // Stage a new file before changing the application or its status history.
         $previous = $application->resume_path;
         $snapshot = 'applications/'.Str::uuid().'.pdf';
-        PrivateUploads::copyResume($seeker->resume, $snapshot);
+        PrivateUploads::copyResume($version?->path ?? $seeker->resume, $snapshot);
         try {
             $application->resume_path = $snapshot;
-            $application->transitionTo(Application::STATUS_APPLIED, $user);
+            \Illuminate\Support\Facades\DB::transaction(function () use ($application, $jobListing, $user) {
+                $job = JobListing::lockForUpdate()->findOrFail($jobListing->id);
+                if (! $job->is_open) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['job' => 'This job is closed.']);
+                }
+                $prior = $job->applications()->where('jobSeeker_id', $application->jobSeeker_id)->lockForUpdate()->first();
+                if ($prior && $prior->application_status !== Application::STATUS_REJECTED) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['job' => 'You have already applied for this job.']);
+                }
+                $application->transitionTo(Application::STATUS_APPLIED, $user);
+            });
         } catch (Throwable $e) {
             PrivateUploads::discard($snapshot);
             throw $e;

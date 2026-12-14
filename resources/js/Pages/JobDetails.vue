@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layout/AppLayout.vue';
+import SkillTags from '@/Components/SkillTags.vue';
+import Bookmark from '@/Components/Bookmark.vue';
 import MatchPanel from '@/Components/MatchPanel.vue';
 import { STAGE_LABELS } from '@/utils/stages';
 
@@ -40,6 +42,8 @@ const props = defineProps({
     type: Object,
     default: null
   },
+  saved: Boolean,
+  resumeOptions: Object,
   resumeOnFile: {
     type: Object,
     default: null
@@ -55,7 +59,8 @@ const handleApplyClick = () => {
 };
 
 const form = useForm({
-  resume_source: props.resumeOnFile ? 'saved' : 'upload',
+  version_id: props.resumeOptions?.defaultId ?? null,
+  resume_source: props.resumeOptions?.defaultId ? 'version' : props.resumeOnFile ? 'saved' : 'upload',
   resume: null,
   cover_letter: ''
 });
@@ -63,6 +68,7 @@ const form = useForm({
 const needsFile = computed(() => form.resume_source === 'upload');
 const selectSource = (source) => {
   form.resume_source = source;
+  form.version_id = null;
   form.resume = null;
   form.clearErrors('resume');
 };
@@ -110,10 +116,11 @@ const formattedSalary = computed(() => {
             <div class="lg:flex lg:items-center lg:justify-between">
                 <div class="min-w-0 flex-1">
                     <h1 class="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">{{ job.title }}</h1>
+                    <p class="mt-1 text-sm text-gray-600">{{ [job.work_mode, job.employment_type, job.expires_on && 'Deadline ' + job.expires_on].filter(Boolean).join(' · ') }}</p>
                     <div class="mt-2 flex items-center text-sm text-gray-500">
                         <!-- FIXED Building icon -->
                         <Building2 class="flex-shrink-0 mr-1.5 h-5 w-5 text-gray-400" />
-                        <span>{{ job.employer.name }}</span>
+                        <Link :href="'/companies/' + job.employer.id" class="text-indigo-700 hover:underline">{{ job.employer.name }}</Link>
                         <template v-if="job.location">
                             <MapPinIcon class="flex-shrink-0 ml-4 mr-1.5 h-5 w-5 text-gray-400" />
                             <span>{{ job.location }}</span>
@@ -121,8 +128,10 @@ const formattedSalary = computed(() => {
                     </div>
                 </div>
                 <div class="mt-5 flex flex-wrap gap-3 lg:mt-0 lg:ml-4">
+                    <Bookmark v-if="isJobSeeker" :job="job" :saved="saved" />
+                    <p v-if="!job.is_open" class="self-center text-sm font-medium text-red-700">Applications closed</p>
                     <button
-                      v-if="isJobSeeker"
+                      v-if="isJobSeeker && job.is_open"
                       :disabled="!!applicationStatus && applicationStatus !== 'rejected'"
                       class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white"
                       :class="{
@@ -197,11 +206,7 @@ const formattedSalary = computed(() => {
                     </div>
                     <div v-if="job.tags.length > 0">
                         <h4 class="text-sm font-medium text-gray-500 mb-2">Tags</h4>
-                        <div class="flex flex-wrap gap-2">
-                            <span v-for="tag in job.tags" :key="tag.id" class="px-2 py-1 bg-indigo-50 text-indigo-700 text-xs font-medium rounded-full">
-                                {{ tag.name }}
-                            </span>
-                        </div>
+                        <SkillTags :tags="job.tags" />
                     </div>
                 </div>
             </div>
@@ -236,11 +241,17 @@ const formattedSalary = computed(() => {
                   </p>
                   <fieldset class="space-y-2" :disabled="form.processing">
                     <legend class="label mb-2">Resume</legend>
+                    <label v-for="version in resumeOptions?.versions" :key="version.id" class="flex items-center gap-3 rounded-lg border p-3 text-sm [overflow-wrap:anywhere]">
+                      <input type="radio" name="resume_source" :checked="form.resume_source === 'version' && form.version_id === version.id"
+                        @change="selectSource('version'); form.version_id = version.id" />
+                      {{ version.name }} {{ version.id === resumeOptions.defaultId ? '(default)' : '' }}
+                      <a :href="'/resume/versions/' + version.id" target="_blank" rel="noopener" class="shrink-0 text-indigo-700">View PDF</a>
+                    </label>
                     <div v-if="resumeOnFile" class="rounded-lg border p-3"
-                      :class="!needsFile ? 'border-indigo-500 bg-indigo-50/50' : 'border-gray-200'">
+                      :class="form.resume_source === 'saved' ? 'border-indigo-500 bg-indigo-50/50' : 'border-gray-200'">
                       <label class="flex cursor-pointer items-start gap-3">
                         <input type="radio" name="resume_source" value="saved" class="mt-1 text-indigo-600"
-                          :checked="!needsFile" @change="selectSource('saved')" />
+                          :checked="form.resume_source === 'saved'" @change="selectSource('saved')" />
                         <span class="min-w-0">
                           <span class="block text-sm font-medium text-gray-900">Use saved resume</span>
                           <span class="mt-1 block break-words text-xs text-gray-600">{{ resumeOnFile.name }} · Updated {{ updatedAgo }}</span>
@@ -251,7 +262,7 @@ const formattedSalary = computed(() => {
                       </a>
                     </div>
                     <div class="rounded-lg border p-3" :class="needsFile ? 'border-indigo-500 bg-indigo-50/50' : 'border-gray-200'">
-                      <label v-if="resumeOnFile" class="flex cursor-pointer items-center gap-3 text-sm font-medium text-gray-900">
+                      <label v-if="resumeOnFile || resumeOptions?.versions.length" class="flex cursor-pointer items-center gap-3 text-sm font-medium text-gray-900">
                         <input type="radio" name="resume_source" value="upload" class="text-indigo-600"
                           :checked="needsFile" @change="selectSource('upload')" />
                         Upload a new resume

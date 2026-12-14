@@ -6,6 +6,7 @@ use App\Matching\MatchService;
 use App\Models\Application;
 use App\Models\ApplicationStatusChange;
 use App\Models\User;
+use App\Models\JobMatch;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
@@ -27,9 +28,14 @@ class JobApplicationService
             ->latest()
             ->get();
 
-        $rows = $applications->map(function (Application $application) {
+        $cached = JobMatch::whereIn('job_listing_id', $applications->pluck('jobListing_id'))
+            ->whereIn('jobseeker_id', $applications->pluck('jobSeeker_id'))
+            ->get()->keyBy(fn ($m) => $m->job_listing_id.'-'.$m->jobseeker_id);
+
+        $rows = $applications->map(function (Application $application) use ($cached) {
             $match = $application->jobSeeker
-                ? $this->matches->get($application->jobSeeker, $application->jobListing)
+                ? ($cached->get($application->jobListing_id.'-'.$application->jobSeeker_id)
+                    ?? $this->matches->compute($application->jobSeeker, $application->jobListing))
                 : null;
 
             return [

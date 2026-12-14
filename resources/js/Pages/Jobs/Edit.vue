@@ -1,6 +1,7 @@
 <script setup>
 import AppLayout from '@/Layout/AppLayout.vue';
 import { useForm } from '@inertiajs/vue3';
+import JobFields from '@/Components/JobFields.vue';
 import TagPicker from '@/Components/TagPicker.vue';
 import { ref } from 'vue';
 
@@ -31,6 +32,8 @@ const form = useForm({
     salary: Math.round(props.job.salary) || 0,
     min_years_experience: props.job.min_years_experience ?? '',
     employer_id: props.job.employer_id || null,
+    location: props.job.location || '', work_mode: props.job.work_mode || '',
+    employment_type: props.job.employment_type || '', expires_on: props.job.expires_on || '',
     tags: props.job.tags?.map(tag => tag.id) ?? []
 });
 
@@ -89,6 +92,7 @@ const confirmEdit = () => {
                         class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-500" />
                     <p v-if="form.errors.min_years_experience" class="text-red-500 text-sm mt-1">{{ form.errors.min_years_experience }}</p>
                 </div>
+                <JobFields :form="form" />
                 <TagPicker v-model="form.tags" :tags="tags" :errors="form.errors" />
 
                 <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">

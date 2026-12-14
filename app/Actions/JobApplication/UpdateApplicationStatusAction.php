@@ -14,11 +14,15 @@ class UpdateApplicationStatusAction
      */
     public function execute(Application $application, string $status, User $actor, bool $reopen = false): void
     {
-        if (! $application->canTransitionTo($status, $reopen)) {
-            throw ValidationException::withMessages(['application_status' => 'That status change is not allowed.']);
-        }
+        \Illuminate\Support\Facades\DB::transaction(function () use ($application, $status, $actor, $reopen) {
+            $record = Application::lockForUpdate()->findOrFail($application->id);
+            if (! $record->canTransitionTo($status, $reopen)) {
+                throw ValidationException::withMessages(['application_status' => 'That status change is not allowed.']);
+            }
 
-        $application->transitionTo($status, $actor);
+            $record->transitionTo($status, $actor);
+            $application->setRawAttributes($record->getAttributes(), true);
+        });
 
         ApplicationStatusUpdated::dispatch($application->fresh(['jobListing', 'jobSeeker', 'statusHistory']));
     }

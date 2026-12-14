@@ -26,7 +26,7 @@ const filtered = computed(() => {
       </div>
       <div class="relative">
         <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-        <input v-model="query" type="search" placeholder="Search conversations" aria-label="Search conversations"
+        <input v-model="query" type="search" placeholder="Search by name" aria-label="Search conversations"
           class="w-full rounded-lg border-0 bg-gray-100 py-2 pl-9 pr-3 text-sm placeholder-gray-500 focus:bg-white focus:ring-2 focus:ring-indigo-500" />
       </div>
     </div>

@@ -29,6 +29,7 @@
               </span>
             </div>
 
+            <Interview :application="app" />
             <!-- Timeline -->
             <ol class="mt-6 grid gap-2 sm:grid-cols-5" :aria-label="`Progress for ${app.job_listing.title}`">
               <li v-for="stage in PIPELINE" :key="stage" class="flex items-center gap-3 sm:block sm:text-center">
@@ -40,9 +41,10 @@
               </li>
             </ol>
             <p v-if="app.application_status === 'rejected'" class="mt-4 text-sm text-red-700">
-              The employer decided not to move forward ({{ formatDate(reachedAt(app, 'rejected')) }}). You can apply again from the job page.
+              The employer decided not to move forward ({{ formatDate(reachedAt(app, 'rejected')) }}). <span v-if="app.job_listing.is_open">You can apply again from the job page.</span>
             </p>
             <div class="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-4">
+              <button v-if="GROUPS.active(app.application_status)" type="button" class="btn-ghost btn-sm text-red-700" @click="withdrawing = app">Withdraw application</button>
               <a v-if="app.has_resume_file" :href="`/applications/${app.id}/resume`" target="_blank" rel="noopener" class="btn-secondary btn-sm">
                 <FileText class="h-4 w-4" /> View submitted resume
               </a>
@@ -56,12 +58,17 @@
           </li>
         </ul>
     </div>
+    <ConfirmDialog v-if="withdrawing" title="Withdraw application?" danger confirm-label="Withdraw"
+      :message="'This ends your application for ' + withdrawing.job_listing.title + '. You cannot reapply to this listing.'"
+      @cancel="withdrawing = null" @confirm="withdraw" />
   </AppLayout>
 </template>
 
 <script setup>
 import AppLayout from '@/Layout/AppLayout.vue';
-import { Link } from '@inertiajs/vue3';
+import Interview from '@/Components/Interview.vue';
+import ConfirmDialog from '@/Components/UI/ConfirmDialog.vue';
+import { Link, router } from '@inertiajs/vue3';
 import { ref, computed, watch, onMounted } from 'vue';
 import PageHeader from '@/Components/UI/PageHeader.vue';
 import Tabs from '@/Components/UI/Tabs.vue';
@@ -76,12 +83,20 @@ const props = defineProps({
 
 const applications = ref(props.appliedJobs.map((a) => ({ ...a, timeline: [...a.timeline] })));
 const flashId = ref(null);
+const withdrawing = ref(null);
+function withdraw() {
+  router.post('/applications/' + withdrawing.value.id + '/withdraw', {}, { preserveState: false });
+  withdrawing.value = null;
+}
+watch(() => props.appliedJobs, list => {
+  applications.value = list.map(a => ({ ...a, timeline: [...a.timeline] }));
+});
 
 // Tabs: Active (still in the pipeline) / Offers / Closed (not selected).
 const GROUPS = {
-  active: (s) => !['offer', 'rejected'].includes(s),
+  active: (s) => !['offer', 'rejected', 'withdrawn'].includes(s),
   offers: (s) => s === 'offer',
-  closed: (s) => s === 'rejected',
+  closed: (s) => ['rejected', 'withdrawn'].includes(s),
 };
 const initialTab = new URLSearchParams(window.location.search).get('tab');
 const activeTab = ref(GROUPS[initialTab] ? initialTab : 'active');
@@ -125,13 +140,13 @@ const currentRun = (app) => {
 const reachedAt = (app, stage) => [...currentRun(app)].reverse().find((t) => t.status === stage)?.at ?? null;
 
 const reached = (app, stage) => {
-  if (app.application_status === 'rejected') return !!reachedAt(app, stage);
+  if (['withdrawn', 'rejected'].includes(app.application_status)) return !!reachedAt(app, stage);
   return PIPELINE.indexOf(stage) <= PIPELINE.indexOf(app.application_status);
 };
 
 const stageBarClass = (app, stage) => {
   if (!reached(app, stage)) return 'bg-gray-200';
-  if (app.application_status === 'rejected') return 'bg-gray-400';
+  if (['withdrawn', 'rejected'].includes(app.application_status)) return 'bg-gray-400';
   return stage === app.application_status ? 'bg-indigo-600' : 'bg-indigo-300';
 };
 

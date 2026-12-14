@@ -10,6 +10,7 @@ import ConfirmDialog from '@/Components/UI/ConfirmDialog.vue';
 const props = defineProps({ tags: { type: Array, default: () => [] } });
 const create = useForm({ name: '' });
 const remove = useForm({ tags: [] });
+const limit = ref(12);
 const query = ref('');
 const mine = ref(false);
 const confirming = ref(false);
@@ -74,7 +75,7 @@ function destroy() {
           <p v-if="remove.hasErrors" role="alert" class="text-sm text-red-700">{{ Object.values(remove.errors)[0] }}</p>
         </div>
         <ul v-if="visible.length" class="divide-y">
-          <li v-for="tag in visible" :key="tag.id">
+          <li v-for="tag in visible.slice(0, limit)" :key="tag.id">
             <label class="flex items-center gap-3 p-4" :class="tag.can_delete && 'cursor-pointer hover:bg-gray-50'">
               <input v-if="tag.can_delete" v-model="remove.tags" :disabled="pending" type="checkbox" :value="tag.id"
                 :aria-label="'Select ' + tag.name" class="rounded text-indigo-600" />
@@ -88,6 +89,7 @@ function destroy() {
           <p>{{ query.trim() ? 'No matching tags.' : mine ? 'You haven’t created any tags yet.' : 'Create your first tag above.' }}</p>
           <button v-if="query || mine" class="btn-ghost mt-2" @click="query = ''; mine = false">Show all tags</button>
         </div>
+        <button v-if="visible.length > limit" class="btn-ghost w-full" @click="limit += 12">Show more tags ({{ visible.length - limit }} remaining)</button>
       </section>
       <ConfirmDialog v-if="confirming" title="Delete selected tags?" danger confirm-label="Delete"
         :message="'This removes ' + selected.map(t => t.name).join(', ') + ' from your job listings and may change match scores.'"

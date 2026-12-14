@@ -52,10 +52,11 @@ async function create() {
     <input v-model="query" class="input" type="search" aria-label="Search job tags" maxlength="60"
       placeholder="Search skills, e.g. Laravel" :disabled="busy" @keydown.enter.prevent="options.length === 1 && choose(options[0])" />
     <div v-if="options.length" class="flex max-h-44 flex-wrap gap-2 overflow-y-auto p-1">
-      <button v-for="tag in options" :key="tag.id" type="button" class="btn-secondary btn-sm max-w-full rounded-full [overflow-wrap:anywhere]"
+      <button v-for="tag in options.slice(0, 8)" :key="tag.id" type="button" class="btn-secondary btn-sm max-w-full rounded-full [overflow-wrap:anywhere]"
         @click="choose(tag)"><Plus class="h-3.5 w-3.5 shrink-0" />{{ tag.name }}</button>
     </div>
     <p v-else class="text-sm text-gray-500">{{ term ? (exists ? 'Already selected.' : 'No matching tags.') : 'Type a skill to add another tag.' }}</p>
+    <p v-if="options.length > 8" class="text-xs text-gray-600">Showing 8 of {{ options.length }}. Type to narrow the list.</p>
     <button v-if="term && !exists" type="button" class="btn-secondary max-w-full [overflow-wrap:anywhere]" :disabled="busy" @click="create">
       {{ busy ? 'Creating…' : 'Create and select “' + name + '”' }}
     </button>

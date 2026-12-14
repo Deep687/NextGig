@@ -10,9 +10,10 @@ import Toast from 'vue-toastification';
 import 'vue-toastification/dist/index.css';
 import { TOAST_OPTIONS } from './utils/toast';
 import '../css/app.css';
+import PageTitle from './Components/PageTitle.vue';
 import GlobalNotifications from './Components/GlobalNotifications.vue';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = 'NextGig';
 const pinia = createPinia();
 
 createInertiaApp({
@@ -24,7 +25,7 @@ createInertiaApp({
         ),
     setup({ el, App, props, plugin }) {
         // GlobalNotifications sits beside every page: flash toasts + the live connection.
-        const app = createApp({ render: () => [h(App, props), h(GlobalNotifications)] })
+        const app = createApp({ render: () => [h(App, props), h(PageTitle), h(GlobalNotifications)] })
             .use(plugin)
             .use(ZiggyVue)
             .use(Toast, TOAST_OPTIONS)

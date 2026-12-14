@@ -21,6 +21,7 @@ class ProfileUpdateRequest extends FormRequest
             // Normally a small JPEG the browser has already cropped. If the browser couldn't read
             // the file (e.g. HEIC in Chrome), the original arrives and the server converts it.
             'photo' => ['nullable', 'file', 'max:25600', 'mimetypes:image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,image/bmp,image/x-ms-bmp'],
+            'company_description' => ['nullable', 'string', 'max:2000'],
             'remove_photo' => ['nullable', 'boolean'],
         ];
     }

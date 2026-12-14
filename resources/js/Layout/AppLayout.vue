@@ -14,9 +14,10 @@ const loggedIn = computed(() => !!page.props.auth?.user);
 
 <template>
   <div class="flex min-h-screen flex-col bg-gray-50">
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
     <Header />
 
-    <main class="flex-grow" :class="{ 'pb-20 md:pb-0': loggedIn && !fullHeight }">
+    <main id="main-content" tabindex="-1" class="min-w-0 flex-grow" :class="{ 'pb-20 md:pb-0': loggedIn && !fullHeight }">
       <slot></slot>
     </main>
 

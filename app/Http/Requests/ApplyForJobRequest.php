@@ -19,8 +19,9 @@ class ApplyForJobRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'resume_source' => 'sometimes|in:saved,upload',
-            'resume' => 'required_if:resume_source,upload|prohibited_if:resume_source,saved|nullable|file|mimes:pdf|max:5120',
+            'resume_source' => 'sometimes|in:saved,upload,version',
+            'version_id' => 'required_if:resume_source,version|nullable|integer',
+            'resume' => 'required_if:resume_source,upload|prohibited_if:resume_source,saved,version|nullable|file|mimes:pdf|max:5120',
             'cover_letter' => 'nullable|string|max:5000',
         ];
     }
@@ -30,6 +31,13 @@ class ApplyForJobRequest extends FormRequest
         return [
             function (Validator $validator) {
                 if ($validator->errors()->has('resume')) {
+                    return;
+                }
+                if ($this->input('resume_source') === 'version') {
+                    if (! $validator->errors()->has('version_id') &&
+                        ! $this->user()->jobseeker->versions()->whereKey($this->integer('version_id'))->exists()) {
+                        $validator->errors()->add('resume', 'Select one of your saved resumes.');
+                    }
                     return;
                 }
                 $onFile = $this->user()->jobseeker->resumePath();

@@ -28,7 +28,7 @@ class DashboardService
         $topMatches = JobMatch::where('jobseeker_id', $seeker->id)
             ->whereNotNull('score')
             ->whereNotIn('job_listing_id', $appliedJobIds)
-            ->whereHas('jobListing')
+            ->whereHas('jobListing', fn ($q) => $q->open())
             ->with('jobListing.employer:id,name')
             ->orderByDesc('score')
             ->limit(4)
@@ -44,6 +44,12 @@ class DashboardService
         return [
             'role' => 'seeker',
             'name' => $user->full_name,
+            'checklist' => [
+                'Resume PDF' => (bool) $seeker->resumePath(),
+                'Skills' => count($seeker->profileSkills()) > 0,
+                'Experience' => isset($seeker->profile['years_experience']),
+                'Summary' => filled($seeker->profile['summary'] ?? null),
+            ],
             'hasProfile' => filled($seeker->profile),
             'skillCount' => count($seeker->profileSkills()),
             'topMatches' => $topMatches,
@@ -96,7 +102,8 @@ class DashboardService
             'name' => $user->full_name,
             'company' => $user->employer->name,
             'stats' => [
-                'roles' => $jobs->count(),
+                'roles' => $jobs->where('is_open', true)->count(),
+                'stages' => $statusCounts,
                 'applicants' => (int) $statusCounts->sum(),
                 'new' => (int) ($statusCounts[Application::STATUS_APPLIED] ?? 0),
                 'inProgress' => (int) (($statusCounts[Application::STATUS_SHORTLISTED] ?? 0) + ($statusCounts[Application::STATUS_INTERVIEW] ?? 0)),
