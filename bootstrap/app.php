@@ -30,9 +30,18 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        $exceptions->context(fn () => [
+            'route' => request()->route()?->getName() ?? request()->route()?->uri(),
+            'method' => request()->method(),
+        ]);
+
         // Inertia form submits that hit a limit, a permission check or an expired session go back
         // to the page with a toast, instead of an error page in a modal.
         $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response, \Throwable $e, \Illuminate\Http\Request $request) {
+            if ($request->header('X-Inertia') && ! config('app.debug') && in_array($response->getStatusCode(), [404, 500], true)) {
+                return \Inertia\Inertia::render('Error', ['status' => $response->getStatusCode()])
+                    ->toResponse($request)->setStatusCode($response->getStatusCode());
+            }
             if (! $request->header('X-Inertia') || $request->isMethod('GET')) {
                 return $response;
             }

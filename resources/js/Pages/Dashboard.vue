@@ -11,6 +11,7 @@ const props = defineProps({
   role: String,
   name: String,
   // seeker
+  checklist: Object,
   hasProfile: Boolean,
   skillCount: Number,
   topMatches: { type: Array, default: () => [] },
@@ -52,7 +53,18 @@ const ago = (iso) => {
 
       <!-- ================= Job seeker ================= -->
       <template v-if="role === 'seeker'">
-        <div v-if="!hasProfile" class="card flex flex-col gap-3 p-4 sm:gap-4 sm:p-6 border-indigo-200 bg-indigo-50 sm:flex-row sm:items-center">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <Link href="/jobs?saved=1" class="btn-secondary btn-sm">Saved jobs</Link>
+          <Link href="/resume" class="btn-secondary btn-sm">Manage resumes</Link>
+        </div>
+        <div v-if="checklist" class="card card-body">
+          <h2 class="card-title">Profile completeness · {{ Math.round(100 * Object.values(checklist).filter(Boolean).length / Object.keys(checklist).length) }}%</h2>
+          <progress class="my-2 h-2 w-full accent-indigo-600" aria-label="Profile completeness" :value="Object.values(checklist).filter(Boolean).length" :max="Object.keys(checklist).length" />
+          <Link v-if="Object.values(checklist).includes(false)" href="/resume" class="block text-sm text-indigo-700">
+            Add {{ Object.keys(checklist).filter(key => !checklist[key]).join(', ') }} →
+          </Link>
+        </div>
+        <div v-if="!hasProfile && !checklist" class="card flex flex-col gap-3 p-4 sm:gap-4 sm:p-6 border-indigo-200 bg-indigo-50 sm:flex-row sm:items-center">
           <div class="hidden rounded-full bg-white p-3 sm:block"><FileText class="h-6 w-6 text-indigo-600" /></div>
           <div class="flex-1">
             <p class="font-semibold text-indigo-900">Add your resume to see match scores</p>
@@ -125,6 +137,14 @@ const ago = (iso) => {
 
       <!-- ================= Employer ================= -->
       <template v-else-if="role === 'employer'">
+        <section v-if="stats.stages && stats.applicants" class="card card-body">
+          <h2 class="card-title mb-3">Applications by current stage</h2>
+          <div v-for="(count, stage) in stats.stages" :key="stage" class="mb-2 grid grid-cols-[6rem_1fr_3rem] items-center gap-2 text-sm">
+            <span class="capitalize">{{ stage }}</span>
+            <progress class="w-full accent-indigo-600" :aria-label="stage" :value="count" :max="stats.applicants" />
+            <span class="text-right">{{ count }}</span>
+          </div>
+        </section>
         <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Link href="/posted-jobs" class="card flex flex-col justify-between p-3 sm:p-6 hover:border-indigo-300">
             <p class="text-xs font-medium sm:uppercase sm:tracking-wide text-gray-500">Open roles</p>

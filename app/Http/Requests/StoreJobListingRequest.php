@@ -23,11 +23,15 @@ class StoreJobListingRequest extends FormRequest
         return [
             'title' => 'required|string|max:255',
             'description' => 'required|string',
-            'salary' => 'required|numeric|min:0',
+            'salary' => 'required|numeric|min:0|max:99999999.99',
+            'location' => 'nullable|string|max:120',
+            'work_mode' => 'nullable|in:Remote,Hybrid,On-site',
+            'employment_type' => 'nullable|in:Full-time,Part-time,Contract,Internship,Temporary',
+            'expires_on' => 'nullable|date_format:Y-m-d|after_or_equal:today',
             'min_years_experience' => 'nullable|integer|min:0|max:40',
             'employer_id' => 'required|exists:employers,id',
             'tags' => 'nullable|array',
-            'tags.*' => 'exists:tags,id',
+            'tags.*' => 'integer|distinct|exists:tags,id',
         ];
     }
 }

@@ -22,6 +22,19 @@ class Jobseeker extends Model
         'profile_updated_at' => 'datetime',
     ];
 
+    public function versions()
+    {
+        return $this->hasMany(ResumeVersion::class, 'jobseeker_id');
+    }
+
+    public function resumeOptions(): array
+    {
+        return [
+            'versions' => $this->versions()->latest('id')->get(['id', 'name']),
+            'defaultId' => $this->default_resume_id,
+        ];
+    }
+
     public function resumePath(): ?string
     {
         // Legacy registration links are not files uploaded by this account.

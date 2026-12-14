@@ -15,6 +15,7 @@ use App\Http\Controllers\GPTController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\MessagesController;
 use App\Http\Controllers\ResumeController;
+use App\Http\Controllers\HiringController;
 use App\Http\Controllers\JobMatchController;
 use App\Http\Controllers\JobDraftController;
 
@@ -39,6 +40,21 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/jobs/{jobListing}/match/skills', [JobMatchController::class, 'addSkill'])->middleware('throttle:writes')->whereNumber('jobListing')->name('jobs.match.skills');
     Route::get('/search', [JobListingController::class, 'search'])->name('search');
     Route::get('/filter', [JobListingController::class, 'filterJobs']);
+
+    Route::get('/companies/{employer}', [HiringController::class, 'company']);
+    Route::get('/notifications', [HiringController::class, 'notifications']);
+    Route::middleware('throttle:writes')->group(function () {
+        Route::match(['put', 'delete'], '/jobs/{jobListing}/bookmark', [HiringController::class, 'bookmark']);
+        Route::patch('/jobs/{jobListing}/availability', [HiringController::class, 'availability']);
+        Route::post('/applications/{application}/withdraw', [HiringController::class, 'withdraw']);
+        Route::put('/applications/{application}/interview', [HiringController::class, 'interview']);
+        Route::put('/applications/{application}/response', [HiringController::class, 'respond']);
+        Route::post('/notifications/read', [HiringController::class, 'read']);
+        Route::post('/resume/versions', [ResumeController::class, 'addVersion']);
+        Route::put('/resume/default', [ResumeController::class, 'setDefault']);
+        Route::delete('/resume/versions/{id}', [ResumeController::class, 'removeVersion']);
+    });
+    Route::get('/resume/versions/{id}', [ResumeController::class, 'versionFile']);
 
     // Application routes
     Route::get('/view-applications', [JobApplicationController::class, 'show']);

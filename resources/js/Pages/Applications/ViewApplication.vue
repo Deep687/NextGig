@@ -1,4 +1,5 @@
 <script setup>
+import Interview from '@/Components/Interview.vue';
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { router, Link } from '@inertiajs/vue3';
 import axios from 'axios';
@@ -21,6 +22,7 @@ const TAB_STAGES = {
   new: ['applied', 'viewed'],
   progress: ['shortlisted', 'interview'],
   offer: ['offer'],
+  withdrawn: ['withdrawn'],
   rejected: ['rejected'],
 };
 const params = new URLSearchParams(window.location.search);
@@ -49,6 +51,7 @@ const tabs = computed(() => [
   { key: 'new', label: 'New', count: countFor('new') },
   { key: 'progress', label: 'In progress', count: countFor('progress') },
   { key: 'offer', label: 'Offers', count: countFor('offer') },
+  { key: 'withdrawn', label: 'Withdrawn', count: countFor('withdrawn') },
   { key: 'rejected', label: 'Rejected', count: countFor('rejected') },
 ]);
 
@@ -138,9 +141,9 @@ const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, {
 
       <!-- Filters -->
       <div class="mb-4 flex flex-col gap-3 sm:flex-row">
-        <div class="relative flex-1">
+        <div class="relative min-w-0 flex-1">
           <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          <input v-model="searchQuery" type="search" placeholder="Search applicant or role" class="input pl-9" aria-label="Search applicants" />
+          <input v-model="searchQuery" type="search" placeholder="Name or role" class="input min-w-0 pl-9 text-base" aria-label="Search applicants" />
         </div>
         <select v-model="jobFilter" class="input sm:w-64" aria-label="Filter by role">
           <option value="">All roles</option>
@@ -174,8 +177,8 @@ const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, {
                 <td class="px-4 py-3">
                   <div class="flex items-center gap-2">
                     <span class="font-medium text-gray-900">{{ a.job_seeker?.name || 'Applicant' }}</span>
-                    <Link v-if="a.job_seeker?.user_id" :href="`/messages/${a.job_seeker.user_id}?job=${a.jobListing_id}`" class="text-gray-400 hover:text-indigo-600" title="Message applicant">
-                      <MessageSquare class="h-4 w-4" />
+                    <Link v-if="a.job_seeker?.user_id" :href="`/messages/${a.job_seeker.user_id}?job=${a.jobListing_id}`" class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50" :aria-label="`Message ${a.job_seeker.name || 'applicant'}`">
+                      <MessageSquare class="h-4 w-4" /> Message
                     </Link>
                   </div>
                   <p class="text-xs text-gray-500">Applied {{ formatDate(a.created_at) }}</p>
@@ -188,7 +191,7 @@ const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, {
                     <span class="sr-only">Why this score</span>
                   </button>
                 </td>
-                <td class="px-4 py-3"><StageBadge :status="a.application_status" /></td>
+                <td class="px-4 py-3"><StageBadge :status="a.application_status" /><Interview employer :application="a" /></td>
                 <td class="px-4 py-3">
                   <div class="flex gap-1">
                     <button type="button" class="btn-ghost btn-sm" @click="openResume(a)"><FileText class="h-4 w-4" /> Resume</button>
@@ -204,7 +207,7 @@ const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, {
                       {{ s === 'rejected' ? 'Reject' : STAGE_LABELS[s] }}
                     </button>
                   </div>
-                  <button v-else type="button" class="btn-secondary btn-sm" @click="askMove(a.id, 'shortlisted', true)">Reopen…</button>
+                  <button v-else-if="a.application_status !== 'withdrawn'" type="button" class="btn-secondary btn-sm" @click="askMove(a.id, 'shortlisted', true)">Reopen…</button>
                 </td>
               </tr>
               <tr v-if="ranked && expanded === a.id && a.match" class="bg-indigo-50/40">
@@ -244,6 +247,7 @@ const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, {
             </div>
             <StageBadge :status="a.application_status" class="shrink-0" />
           </div>
+          <Interview employer :application="a" />
 
           <button v-if="ranked && a.match" type="button" @click="toggleWhy(a.id)" class="flex w-full items-center justify-between text-sm">
             <span class="text-gray-600">Match</span>
@@ -271,7 +275,7 @@ const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, {
                 {{ s === 'rejected' ? 'Reject' : STAGE_LABELS[s] }}
               </button>
             </template>
-            <button v-else type="button" class="btn-secondary btn-sm" @click="askMove(a.id, 'shortlisted', true)">Reopen…</button>
+            <button v-else-if="a.application_status !== 'withdrawn'" type="button" class="btn-secondary btn-sm" @click="askMove(a.id, 'shortlisted', true)">Reopen…</button>
           </div>
         </li>
       </ul>

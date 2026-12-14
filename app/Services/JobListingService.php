@@ -20,7 +20,28 @@ class JobListingService
     {
         $query = JobListing::with(['employer', 'tags'])->select('job_listings.*');
 
+        if ($seeker && ($filters['saved'] ?? null) === '1') {
+            $query->whereHas('bookmarkedBy', fn ($q) => $q->whereKey($seeker->id));
+        } else {
+            $query->open();
+        }
+
+        foreach (['work_mode', 'employment_type'] as $field) {
+            if (is_string($filters[$field] ?? null) && filled($filters[$field])) {
+                $query->where($field, $filters[$field]);
+            }
+        }
+        if (is_string($filters['location'] ?? null) && filled($filters['location'])) {
+            $query->whereLike('location', "%{$filters['location']}%");
+        }
+        if (is_numeric($filters['salary'] ?? null)) {
+            $query->where('salary', '>=', $filters['salary']);
+        }
+        if (is_numeric($filters['years'] ?? null)) {
+            $query->where(fn ($q) => $q->whereNull('min_years_experience')->orWhere('min_years_experience', '<=', $filters['years']));
+        }
         if ($seeker) {
+            $query->withExists(['bookmarkedBy as saved' => fn ($q) => $q->whereKey($seeker->id)]);
             $query->leftJoin('job_matches', function ($join) use ($seeker) {
                 $join->on('job_matches.job_listing_id', '=', 'job_listings.id')
                     ->where('job_matches.jobseeker_id', '=', $seeker->id);
@@ -31,22 +52,24 @@ class JobListingService
             $query->orderByRaw('job_matches.score IS NULL')->orderByDesc('job_matches.score');
         }
 
-        $query->latest('job_listings.created_at');
+        $query->latest('job_listings.created_at')->orderByDesc('job_listings.id');
 
-        if (!empty($filters['tag'])) {
+        if (is_string($filters['tag'] ?? null) && filled($filters['tag'])) {
             $query->whereHas('tags', function ($q) use ($filters) {
                 $q->where('name', $filters['tag']);
             });
         }
 
-        if (!empty($filters['q'])) {
+        if (is_string($filters['q'] ?? null) && filled($filters['q'])) {
             $query->where(function ($q) use ($filters) {
                 $q->whereLike('job_listings.title', "%{$filters['q']}%")
-                    ->orWhereLike('job_listings.description', "%{$filters['q']}%");
+                    ->orWhereLike('job_listings.description', "%{$filters['q']}%")
+                    ->orWhereHas('employer', fn ($company) => $company->whereLike('name', "%{$filters['q']}%"))
+                    ->orWhereHas('tags', fn ($tag) => $tag->whereLike('tags.name', "%{$filters['q']}%"));
             });
         }
 
-        return $query->paginate(6)->withQueryString();
+        return $query->paginate(6)->withPath('/jobs')->appends(collect($filters)->only(['q', 'tag', 'sort', 'saved', 'salary', 'location', 'years', 'work_mode', 'employment_type'])->all());
     }
 
     public function getJobListing(JobListing $jobListing)
@@ -69,6 +92,8 @@ class JobListingService
             'isJobSeeker' => $isJobSeeker,
             'applicationStatus' => $applicationStatus,
             'match' => $isJobSeeker && $user->jobseeker ? $this->matchPayload($user->jobseeker, $job) : null,
+            'resumeOptions' => $isJobSeeker ? $user->jobseeker?->resumeOptions() : null,
+            'saved' => $isJobSeeker && $user->jobseeker && $job->bookmarkedBy()->whereKey($user->jobseeker->id)->exists(),
             'resumeOnFile' => $isJobSeeker && $user->jobseeker ? $this->resumeOnFile($user->jobseeker) : null,
         ];
     }
@@ -112,8 +137,14 @@ class JobListingService
         ];
     }
 
+    public function getFilterTags()
+    {
+        return Tag::select('id', 'name')->whereHas('jobListings', fn ($q) => $q->open())->withCount(['jobListings' => fn ($q) => $q->open()])
+            ->orderByRaw('LOWER(name)')->get();
+    }
+
     public function getTags()
     {
-        return Tag::all();
+        return Tag::orderByRaw('LOWER(name)')->get(['id', 'name']);
     }
 }

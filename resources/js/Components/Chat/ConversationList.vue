@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { Search, MessageSquare } from 'lucide-vue-next';
+import { Search } from 'lucide-vue-next';
 import Avatar from './Avatar.vue';
 import { listTime } from '@/utils/chat';
 
@@ -20,10 +20,13 @@ const filtered = computed(() => {
 <template>
   <aside class="flex h-full flex-col border-r border-gray-200 bg-white">
     <div class="space-y-3 border-b border-gray-100 px-4 pb-3 pt-4">
-      <h2 class="text-lg font-semibold text-gray-900">Messages</h2>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-semibold text-gray-900">Messages</h2>
+        <slot />
+      </div>
       <div class="relative">
         <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-        <input v-model="query" type="search" placeholder="Search conversations" aria-label="Search conversations"
+        <input v-model="query" type="search" placeholder="Search by name" aria-label="Search conversations"
           class="w-full rounded-lg border-0 bg-gray-100 py-2 pl-9 pr-3 text-sm placeholder-gray-500 focus:bg-white focus:ring-2 focus:ring-indigo-500" />
       </div>
     </div>
@@ -54,10 +57,9 @@ const filtered = computed(() => {
       </li>
     </ul>
 
-    <div v-else class="flex flex-1 flex-col items-center justify-center px-6 text-center">
-      <div class="mb-3 rounded-full bg-indigo-50 p-3"><MessageSquare class="h-6 w-6 text-indigo-600" /></div>
-      <p class="text-sm font-medium text-gray-900">{{ query ? 'No matches' : 'No conversations yet' }}</p>
-      <p v-if="!query" class="mt-1 text-xs text-gray-500">Message an employer from a job page, or an applicant from your Applicants list.</p>
+    <div v-else-if="query.trim()" class="flex flex-1 flex-col items-center justify-center px-6 text-center">
+      <p role="status" class="text-sm font-medium text-gray-900">No conversations match your search</p>
+      <button type="button" class="btn-ghost mt-2 text-indigo-700" @click="query = ''">Clear search</button>
     </div>
   </aside>
 </template>

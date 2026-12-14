@@ -29,6 +29,7 @@ class ResumeController extends Controller
         $modified = $path ? PrivateUploads::lastModified($path) : null;
 
         return Inertia::render('Resume/Edit', [
+            'resumeOptions' => $seeker->resumeOptions(),
             'hasResume' => $path !== null,
             'resumeFile' => $path ? [
                 'name' => $seeker->resume_filename ?: 'Resume.pdf',
@@ -49,6 +50,61 @@ class ResumeController extends Controller
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    public function addVersion(UploadResumeRequest $request, \App\Resume\ResumeTextExtractor $extractor)
+    {
+        $seeker = $request->user()->jobseeker;
+        if ($seeker->versions()->count() >= 5) {
+            return back()->withErrors(['resume' => 'Remove an alternate resume before adding another.']);
+        }
+        $file = $request->file('resume');
+        try {
+            $text = $extractor->extract($file->getRealPath());
+        } catch (ResumeException $e) {
+            return back()->withErrors(['resume' => $e->userMessage()]);
+        }
+        $path = 'versions/'.\Illuminate\Support\Str::uuid().'.pdf';
+        PrivateUploads::write('resume', $path, $file->get());
+        try {
+            $seeker->versions()->create(['name' => mb_substr($file->getClientOriginalName(), 0, 255), 'content' => $text, 'path' => $path]);
+        } catch (\Throwable $e) {
+            PrivateUploads::discard($path);
+            throw $e;
+        }
+        return back()->with('success', 'Alternate resume added.');
+    }
+
+    public function setDefault(Request $request)
+    {
+        Gate::authorize('manage-resume');
+        $seeker = $request->user()->jobseeker;
+        $data = $request->validate(['id' => 'present|nullable|integer']);
+        $seeker->default_resume_id = $data['id'] === null ? null : $seeker->versions()->findOrFail($data['id'])->id;
+        $seeker->save();
+
+        return back()->with('success', 'Default application resume updated.');
+    }
+
+    public function versionFile(Request $request, int $id)
+    {
+        Gate::authorize('manage-resume');
+        $version = $request->user()->jobseeker->versions()->findOrFail($id);
+        return response(PrivateUploads::download($version->path), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="resume.pdf"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function removeVersion(Request $request, int $id)
+    {
+        Gate::authorize('manage-resume');
+        $version = $request->user()->jobseeker->versions()->findOrFail($id);
+        $version->delete();
+        PrivateUploads::discard($version->path);
+        return back()->with('success', 'Alternate resume removed.');
     }
 
     public function upload(UploadResumeRequest $request, UploadResumeAction $action)

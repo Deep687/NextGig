@@ -43,7 +43,7 @@ class StoreMessageRequest extends FormRequest
             } elseif ($block === 'blocked_you') {
                 $validator->errors()->add('message', "You can't reply to this conversation.");
             } elseif (! $rules->canContact($me, $to)) {
-                $validator->errors()->add('message', 'You can message employers of posted jobs, and employers can message their applicants.');
+                $validator->errors()->add('message', 'You cannot start a conversation with this person.');
             } elseif (! $rules->jobBelongsToEither($this->input('job_listing_id') ? $this->integer('job_listing_id') : null, $me, $to)) {
                 $validator->errors()->add('job_listing_id', 'That job is not part of this conversation.');
             }

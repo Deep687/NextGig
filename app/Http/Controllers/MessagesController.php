@@ -73,7 +73,7 @@ class MessagesController extends Controller
 
         if ($user && ! $rules->canContact($me, $user)) {
             return redirect()->route('messages.show')
-                ->with('status', 'You can message employers of posted jobs, and employers can message their applicants.');
+                ->with('status', 'You cannot start a conversation with this person.');
         }
 
         if ($user) {

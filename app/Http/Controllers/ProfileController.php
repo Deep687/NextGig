@@ -26,6 +26,7 @@ class ProfileController extends Controller
 
         return Inertia::render('Profile', [
             'user' => $user,
+            'company' => $user->role?->name === 'Employer' ? $user->employer?->only('id', 'name', 'description') : null,
         ]);
     }
 
@@ -37,6 +38,10 @@ class ProfileController extends Controller
             $request->file('photo'),
             $request->boolean('remove_photo'),
         );
+
+        if ($request->user()->role?->name === 'Employer' && $request->has('company_description')) {
+            $request->user()->employer?->update(['description' => $request->validated('company_description')]);
+        }
 
         return back()->with('status', 'Profile saved.');
     }

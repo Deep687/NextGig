@@ -8,6 +8,6 @@ class TagService
 {
     public function getAllTags()
     {
-        return Tag::all();
+        return Tag::withCount('jobListings')->orderByRaw('LOWER(name)')->get();
     }
 }

@@ -12,6 +12,7 @@ import ConfirmDialog from '@/Components/UI/ConfirmDialog.vue';
 import StageBadge from '@/Components/UI/StageBadge.vue';
 import ReportDialog from '@/Components/Chat/ReportDialog.vue';
 import { useNotificationStore } from '@/store/notifications';
+import { ROLE_EMPLOYER, ROLE_SEEKER } from '@/utils/nav';
 
 const props = defineProps({
   users: { type: Array, default: () => [] },
@@ -25,7 +26,12 @@ const page = usePage();
 const store = useNotificationStore();
 const me = computed(() => page.props.auth.user);
 const other = computed(() => props.selectedUser);
-const isEmployer = computed(() => me.value?.role_id === 2);
+const isEmployer = computed(() => me.value?.role_id === ROLE_EMPLOYER);
+const startLink = computed(() => {
+  if (isEmployer.value) return { href: '/view-applications', label: 'View applicants' };
+  if (me.value?.role_id === ROLE_SEEKER) return { href: '/jobs', label: 'Browse jobs' };
+  return null;
+});
 const status = computed(() => page.props.flash?.status);
 
 // Local copies so sends/receives update instantly; reset whenever the server sends new props.
@@ -165,91 +171,106 @@ watch(() => other.value?.id, () => { joinChannel(); store.fetchUnreadCount(); dr
 
 <template>
   <AppLayout full-height>
-    <div class="mx-auto flex h-[calc(100dvh-8rem)] max-w-7xl overflow-hidden bg-white md:h-[calc(100dvh-4rem)] md:border-x md:border-gray-200">
-      <!-- Conversation list: full width on phones until a conversation is open -->
-      <div class="w-full shrink-0 md:block md:w-80" :class="other ? 'hidden' : 'block'">
-        <ConversationList :conversations="conversations" :selected-id="other?.id ?? null" />
-      </div>
-
-      <!-- Conversation -->
-      <section class="min-w-0 flex-1 flex-col md:flex" :class="other ? 'flex' : 'hidden'">
-        <template v-if="other">
-          <header class="flex h-16 shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-3 sm:px-5">
-            <Link href="/messages" class="-ml-1 rounded-full p-1.5 text-gray-500 hover:bg-gray-100 md:hidden" aria-label="All conversations">
-              <ChevronLeft class="h-5 w-5" />
-            </Link>
-            <Avatar :id="other.id" :name="other.name" :src="other.photo_url" />
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-sm font-semibold text-gray-900">{{ other.name }}</p>
-              <p class="text-xs text-gray-500">{{ other.role }}</p>
-            </div>
-
-            <div class="relative" data-thread-menu>
-              <button type="button" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen" aria-haspopup="menu"
-                class="rounded-full p-2 text-gray-500 hover:bg-gray-100" aria-label="Conversation options">
-                <MoreVertical class="h-4 w-4" />
-              </button>
-              <div v-if="menuOpen" role="menu" class="absolute right-0 z-20 mt-1 w-52 rounded-xl border border-gray-200 bg-white py-1 shadow-lg">
-                <button v-if="conversation?.block === 'you_blocked'" role="menuitem" type="button" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50" @click="menuOpen = false; unblock()">
-                  <Ban class="h-4 w-4 text-gray-400" /> Unblock {{ other.name.split(' ')[0] }}
-                </button>
-                <button v-else role="menuitem" type="button" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50" @click="menuOpen = false; confirmState = { type: 'block' }">
-                  <Ban class="h-4 w-4 text-gray-400" /> Block {{ other.name.split(' ')[0] }}
-                </button>
-                <button role="menuitem" type="button" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50" @click="menuOpen = false; reporting = true">
-                  <Flag class="h-4 w-4 text-gray-400" /> Report
-                </button>
-                <button v-if="thread.length" role="menuitem" type="button" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50" @click="menuOpen = false; confirmState = { type: 'conversation' }">
-                  <Trash2 class="h-4 w-4" /> Delete conversation
-                </button>
-              </div>
-            </div>
-          </header>
-
-          <!-- What links the two of you -->
-          <div v-if="applications.length" class="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-gray-200 bg-white px-3 py-2 sm:px-5">
-            <span class="shrink-0 text-xs text-gray-500">{{ isEmployer ? 'Applied to' : 'Your applications' }}</span>
-            <button v-for="a in applications" :key="a.id" type="button" @click="about = { id: a.job_id, title: a.title }"
-              class="flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors"
-              :class="about?.id === a.job_id ? 'border-indigo-300 bg-indigo-50 text-indigo-800' : 'border-gray-200 text-gray-700 hover:bg-gray-50'"
-              :title="`Write about ${a.title}`">
-              {{ a.title }} <StageBadge :status="a.status" />
-            </button>
+    <div class="mx-auto flex h-[calc(100dvh_-_8rem_-_env(safe-area-inset-bottom,0px))] max-w-7xl overflow-hidden bg-white md:h-[calc(100dvh-4rem)] md:border-x md:border-gray-200">
+      <section v-if="!other && !conversations.length" class="flex w-full flex-col overflow-y-auto">
+        <h1 class="border-b border-gray-100 px-5 py-4 text-lg font-semibold text-gray-900">Messages</h1>
+        <div class="m-auto max-w-md px-6 py-8 text-center">
+          <div class="mx-auto mb-4 w-fit rounded-full bg-indigo-50 p-4">
+            <MessageSquare class="h-7 w-7 text-indigo-600" aria-hidden="true" />
           </div>
-
-          <div v-if="status" role="status" class="shrink-0 bg-indigo-50 px-4 py-2 text-center text-xs text-indigo-800">{{ status }}</div>
-
-          <MessageThread :messages="thread" :me="me" :other="other"
-            @delete="(m) => (confirmState = { type: 'message', message: m })" @retry="retry" @discard="discard" />
-
-          <!-- Blocked: no composer -->
-          <div v-if="conversation?.block === 'you_blocked'" class="shrink-0 border-t border-gray-200 bg-gray-50 px-4 py-4 text-center text-sm text-gray-600">
-            You blocked {{ other.name }}. Neither of you can send messages.
-            <button type="button" class="ml-1 font-medium text-indigo-600 hover:underline" @click="unblock">Unblock</button>
-          </div>
-          <div v-else-if="conversation?.block === 'blocked_you'" class="shrink-0 border-t border-gray-200 bg-gray-50 px-4 py-4 text-center text-sm text-gray-600">
-            You can't reply to this conversation.
-          </div>
-          <template v-else>
-            <div v-if="about" class="flex shrink-0 items-center gap-2 border-t border-gray-200 bg-white px-4 pt-2 text-xs text-gray-600">
-              <Briefcase class="h-3.5 w-3.5 text-gray-400" />
-              <span class="truncate">About <span class="font-medium text-gray-900">{{ about.title }}</span></span>
-              <button type="button" class="rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label="Don't link a job" @click="about = null"><X class="h-3.5 w-3.5" /></button>
-            </div>
-            <Composer ref="composer" v-model="draft" :busy="sending" :class="about ? '!border-t-0' : ''"
-              :placeholder="`Message ${other.name.split(' ')[0]}…`" autofocus @send="send" />
-          </template>
-        </template>
-
-        <div v-else class="flex flex-1 flex-col items-center justify-center bg-gray-50 px-6 text-center">
-          <div class="mb-3 rounded-full bg-indigo-50 p-4"><MessageSquare class="h-7 w-7 text-indigo-600" /></div>
-          <p class="text-sm font-medium text-gray-900">Select a conversation</p>
-          <p v-if="status" class="mt-2 max-w-xs rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-800">{{ status }}</p>
-          <p class="mt-1 max-w-xs text-xs text-gray-500">
-            {{ isEmployer ? 'Message an applicant from the Applicants page.' : 'Start one with "Message employer" on any job.' }}
-          </p>
+          <h2 class="text-lg font-semibold text-gray-900">No messages yet</h2>
+          <p v-if="status" role="status" class="mt-2 text-sm text-indigo-800">{{ status }}</p>
+          <p v-if="isEmployer" class="mt-2 text-sm text-gray-600">When someone applies to one of your jobs, you can message them from the Applicants page.</p>
+          <p v-else-if="startLink" class="mt-2 text-sm text-gray-600">Have a question about a job? Open the listing and select <strong>Message employer</strong>.</p>
+          <p v-else class="mt-2 text-sm text-gray-600">Your conversations will appear here.</p>
+          <Link v-if="startLink" :href="startLink.href" class="btn-primary mt-5">{{ startLink.label }}</Link>
         </div>
       </section>
+      <div v-else class="flex min-w-0 flex-1">
+        <!-- Conversation list: full width on phones until a conversation is open -->
+        <div class="w-full shrink-0 md:block md:w-80" :class="other ? 'hidden' : 'block'">
+          <ConversationList :conversations="conversations" :selected-id="other?.id ?? null">
+            <Link v-if="startLink" :href="startLink.href" class="text-sm font-medium text-indigo-700 hover:underline">{{ startLink.label }}</Link>
+          </ConversationList>
+        </div>
+
+        <!-- Conversation -->
+        <section class="min-w-0 flex-1 flex-col md:flex" :class="other ? 'flex' : 'hidden'">
+          <template v-if="other">
+            <header class="flex h-16 shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-3 sm:px-5">
+              <Link href="/messages" class="-ml-1 rounded-full p-1.5 text-gray-500 hover:bg-gray-100 md:hidden" aria-label="All conversations">
+                <ChevronLeft class="h-5 w-5" />
+              </Link>
+              <Avatar :id="other.id" :name="other.name" :src="other.photo_url" />
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-semibold text-gray-900">{{ other.name }}</p>
+                <p class="text-xs text-gray-500">{{ other.role }}</p>
+              </div>
+
+              <div class="relative" data-thread-menu>
+                <button type="button" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen" aria-haspopup="menu"
+                  class="rounded-full p-2 text-gray-500 hover:bg-gray-100" aria-label="Conversation options">
+                  <MoreVertical class="h-4 w-4" />
+                </button>
+                <div v-if="menuOpen" role="menu" class="absolute right-0 z-20 mt-1 w-52 rounded-xl border border-gray-200 bg-white py-1 shadow-lg">
+                  <button v-if="conversation?.block === 'you_blocked'" role="menuitem" type="button" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50" @click="menuOpen = false; unblock()">
+                    <Ban class="h-4 w-4 text-gray-400" /> Unblock {{ other.name.split(' ')[0] }}
+                  </button>
+                  <button v-else role="menuitem" type="button" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50" @click="menuOpen = false; confirmState = { type: 'block' }">
+                    <Ban class="h-4 w-4 text-gray-400" /> Block {{ other.name.split(' ')[0] }}
+                  </button>
+                  <button role="menuitem" type="button" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50" @click="menuOpen = false; reporting = true">
+                    <Flag class="h-4 w-4 text-gray-400" /> Report
+                  </button>
+                  <button v-if="thread.length" role="menuitem" type="button" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50" @click="menuOpen = false; confirmState = { type: 'conversation' }">
+                    <Trash2 class="h-4 w-4" /> Delete conversation
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            <!-- What links the two of you -->
+            <div v-if="applications.length" class="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-gray-200 bg-white px-3 py-2 sm:px-5">
+              <span class="shrink-0 text-xs text-gray-500">{{ isEmployer ? 'Applied to' : 'Your applications' }}</span>
+              <button v-for="a in applications" :key="a.id" type="button" @click="about = { id: a.job_id, title: a.title }"
+                class="flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors"
+                :class="about?.id === a.job_id ? 'border-indigo-300 bg-indigo-50 text-indigo-800' : 'border-gray-200 text-gray-700 hover:bg-gray-50'"
+                :title="`Write about ${a.title}`">
+                {{ a.title }} <StageBadge :status="a.status" />
+              </button>
+            </div>
+
+            <div v-if="status" role="status" class="shrink-0 bg-indigo-50 px-4 py-2 text-center text-xs text-indigo-800">{{ status }}</div>
+
+            <MessageThread :messages="thread" :me="me" :other="other"
+              @delete="(m) => (confirmState = { type: 'message', message: m })" @retry="retry" @discard="discard" />
+
+            <!-- Blocked: no composer -->
+            <div v-if="conversation?.block === 'you_blocked'" class="shrink-0 border-t border-gray-200 bg-gray-50 px-4 py-4 text-center text-sm text-gray-600">
+              You blocked {{ other.name }}. Neither of you can send messages.
+              <button type="button" class="ml-1 font-medium text-indigo-600 hover:underline" @click="unblock">Unblock</button>
+            </div>
+            <div v-else-if="conversation?.block === 'blocked_you'" class="shrink-0 border-t border-gray-200 bg-gray-50 px-4 py-4 text-center text-sm text-gray-600">
+              You can't reply to this conversation.
+            </div>
+            <template v-else>
+              <div v-if="about" class="flex shrink-0 items-center gap-2 border-t border-gray-200 bg-white px-4 pt-2 text-xs text-gray-600">
+                <Briefcase class="h-3.5 w-3.5 text-gray-400" />
+                <span class="truncate">About <span class="font-medium text-gray-900">{{ about.title }}</span></span>
+                <button type="button" class="rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label="Don't link a job" @click="about = null"><X class="h-3.5 w-3.5" /></button>
+              </div>
+              <Composer ref="composer" v-model="draft" :busy="sending" :class="about ? '!border-t-0' : ''"
+                :placeholder="`Message ${other.name.split(' ')[0]}…`" autofocus @send="send" />
+            </template>
+          </template>
+
+          <div v-else class="flex flex-1 flex-col items-center justify-center bg-gray-50 px-6 text-center">
+            <div class="mb-3 rounded-full bg-indigo-50 p-4"><MessageSquare class="h-7 w-7 text-indigo-600" /></div>
+            <p class="text-sm font-medium text-gray-900">Select a conversation</p>
+            <p v-if="status" class="mt-2 max-w-xs rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-800">{{ status }}</p>
+          </div>
+        </section>
+      </div>
     </div>
 
     <ConfirmDialog v-if="confirmState?.type === 'conversation'" danger confirm-label="Delete"

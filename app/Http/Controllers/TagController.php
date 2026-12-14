@@ -27,6 +27,8 @@ class TagController extends Controller
             'tags' => $this->tagService->getAllTags()->map(fn (Tag $tag) => [
                 'id' => $tag->id,
                 'name' => $tag->name,
+                'mine' => $tag->created_by === $user->id,
+                'uses' => $tag->job_listings_count,
                 'can_delete' => $user->can('delete', $tag),
             ]),
         ]);
@@ -34,15 +36,19 @@ class TagController extends Controller
 
     public function store(StoreTagRequest $request, CreateTagAction $action)
     {
-        $action->execute($request->validated(), $request->user());
+        $tag = $action->execute($request->validated(), $request->user());
 
-        return redirect('/tags');
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            return response()->json($tag->only(['id', 'name']), 201);
+        }
+
+        return redirect('/tags')->with('success', 'Tag created.');
     }
 
     public function destroy(DestroyTagRequest $request, DeleteTagsAction $action)
     {
         $action->execute($request->validated('tags'));
 
-        return redirect('/tags');
+        return redirect('/tags')->with('success', 'Selected tags deleted.');
     }
 }

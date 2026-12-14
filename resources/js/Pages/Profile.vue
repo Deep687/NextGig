@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onBeforeUnmount } from 'vue';
-import { useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import { Camera, Trash2, Mail, Briefcase, CheckCircle2 } from 'lucide-vue-next';
 import AppLayout from '@/Layout/AppLayout.vue';
 import PageHeader from '@/Components/UI/PageHeader.vue';
@@ -10,10 +10,12 @@ import PhotoCropper from '@/Components/UI/PhotoCropper.vue';
 
 const props = defineProps({
   user: Object,
+  company: Object,
 });
 
 const form = useForm({
   full_name: props.user.full_name,
+  company_description: props.company?.description ?? '',
   photo: null,
   remove_photo: false,
 });
@@ -74,7 +76,7 @@ const removePhoto = () => {
   form.remove_photo = !!props.user.photo_url;
 };
 
-const dirty = computed(() => form.full_name.trim() !== props.user.full_name || !!form.photo || form.remove_photo);
+const dirty = computed(() => (form.company_description || '').trim() !== (props.company?.description ?? '') || form.full_name.trim() !== props.user.full_name || !!form.photo || form.remove_photo);
 
 const submit = () => {
   form.post('/profile', {
@@ -136,6 +138,12 @@ const roleLabel = computed(() => (({ 2: 'Employer', 3: 'Job seeker' })[props.use
             <p v-if="form.errors.full_name" class="mt-1 text-xs text-red-600">{{ form.errors.full_name }}</p>
           </div>
 
+          <div v-if="company">
+            <label for="company-description" class="label">About {{ company.name }}</label>
+            <textarea id="company-description" v-model="form.company_description" class="input mt-1" maxlength="2000" rows="4" placeholder="Tell candidates about your team and your work." />
+            <p class="text-xs text-red-700" v-if="form.errors.company_description">{{ form.errors.company_description }}</p>
+            <Link :href="'/companies/' + company.id" class="text-sm text-indigo-700 hover:underline">View company profile</Link>
+          </div>
           <dl class="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
               <dt class="label flex items-center gap-1.5"><Mail class="h-4 w-4 text-gray-400" /> Email</dt>

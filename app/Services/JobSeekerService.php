@@ -21,6 +21,8 @@ class JobSeekerService
             ->get()
             ->map(fn (Application $a) => [
                 'id' => $a->id,
+                'interview_at' => $a->interview_at,
+                'interview_response' => $a->interview_response,
                 'has_resume_file' => $a->has_resume_file,
                 'application_status' => $a->application_status,
                 'job_listing' => $a->jobListing,

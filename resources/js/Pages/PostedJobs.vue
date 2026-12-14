@@ -1,5 +1,6 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
+import SkillTags from '@/Components/SkillTags.vue';
 import AppLayout from '@/Layout/AppLayout.vue';
 import PageHeader from '@/Components/UI/PageHeader.vue';
 import EmptyState from '@/Components/UI/EmptyState.vue';
@@ -33,15 +34,22 @@ const goToPage = (url) => url && router.get(url, {}, { preserveScroll: true });
               <span v-if="job.new_count" class="badge shrink-0 bg-indigo-100 text-indigo-700">{{ job.new_count }} new</span>
             </div>
             <p class="mt-1 text-xs text-gray-500">Posted {{ formatDate(job.created_at) }}</p>
-            <div v-if="job.tags?.length" class="mt-3 flex flex-wrap gap-1">
-              <span v-for="t in job.tags.slice(0, 5)" :key="t.id" class="badge bg-gray-100 text-gray-700">{{ t.name }}</span>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm" :class="job.is_open ? 'text-green-700' : 'text-red-700'">
+                {{ job.is_open ? (job.expires_on ? 'Open through ' + job.expires_on : 'Open') : (job.closed_at ? 'Closed' : 'Expired') }}
+              </span>
+              <Link v-if="!job.is_open && job.expires_on && job.expires_on < new Date().toISOString().slice(0,10)" :href="'/jobs/' + job.id + '/edit'" class="btn-secondary btn-sm">Edit deadline</Link>
+              <Link v-else as="button" method="patch" :href="'/jobs/' + job.id + '/availability'" :data="{open: !job.is_open}" preserve-scroll class="btn-secondary btn-sm">
+                {{ job.is_open ? 'Close job' : 'Reopen job' }}
+              </Link>
             </div>
+            <SkillTags :tags="job.tags" compact class="mt-3" />
             <p class="mt-4 flex items-center gap-2 text-sm text-gray-700">
               <Users class="h-4 w-4 text-gray-400" />
               {{ job.applications_count }} applicant{{ job.applications_count === 1 ? '' : 's' }}
             </p>
           </div>
-          <div class="flex divide-x divide-gray-100 border-t border-gray-100 text-sm">
+          <div class="grid grid-cols-2 divide-gray-100 border-t border-gray-100 text-sm">
             <Link :href="`/view-applications?job=${job.id}`" class="flex flex-1 items-center justify-center gap-1 py-2.5 font-medium text-indigo-600 hover:bg-indigo-50">
               <Users class="h-4 w-4" /> Applicants
             </Link>

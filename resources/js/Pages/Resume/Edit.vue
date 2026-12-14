@@ -1,4 +1,5 @@
 <script setup>
+import ResumeLibrary from '@/Components/ResumeLibrary.vue';
 import AppLayout from '@/Layout/AppLayout.vue';
 import PageHeader from '@/Components/UI/PageHeader.vue';
 import AccountTabs from '@/Components/UI/AccountTabs.vue';
@@ -7,6 +8,7 @@ import { useForm, usePage } from '@inertiajs/vue3';
 import { FileText, Upload, Sparkles, X, ExternalLink, Download } from 'lucide-vue-next';
 
 const props = defineProps({
+  resumeOptions: Object,
   hasResume: Boolean,
   resumeFile: Object,
   profile: { type: Object, default: null },
@@ -58,6 +60,7 @@ const saveProfile = () => form.put('/resume/profile', { preserveScroll: true });
         <PageHeader title="Account" subtitle="Upload a PDF and we'll pull out your skills and experience. You can edit everything before it's used for matching.">
           <template #tabs><AccountTabs /></template>
         </PageHeader>
+        <ResumeLibrary v-if="resumeOptions" :options="resumeOptions" :primary="resumeFile" />
 
         <div v-if="status" class="rounded-md p-4 text-sm" :class="status.includes('fewer than expected') ? 'bg-amber-50 text-amber-900' : 'bg-green-50 text-green-800'">{{ status }}</div>
 

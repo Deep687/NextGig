@@ -35,6 +35,8 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             // Include notifications in partial visits too, even when the message text repeats.
+            'unreadNotices' => fn () => $request->user()
+                ? \App\Models\ActivityNotice::where('user_id', $request->user()->id)->whereNull('read_at')->count() : 0,
             'flash' => \Inertia\Inertia::always(function () use ($request) {
                 $flash = [
                     'status' => $request->session()->get('status'),

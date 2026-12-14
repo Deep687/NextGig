@@ -22,6 +22,8 @@ class Application extends Model
     /** Internal storage path; clients get `has_resume_file` / the download route instead. */
     protected $hidden = ['resume_path'];
 
+    protected $casts = ['interview_at' => 'datetime'];
+
     protected $appends = ['has_resume_file'];
 
     public function getHasResumeFileAttribute(): bool
@@ -39,6 +41,7 @@ class Application extends Model
     const STATUS_SHORTLISTED = 'shortlisted';
     const STATUS_INTERVIEW = 'interview';
     const STATUS_OFFER = 'offer';
+    const STATUS_WITHDRAWN = 'withdrawn';
     const STATUS_REJECTED = 'rejected';
 
     /** Stages the seeker gets an email for. */
@@ -62,7 +65,7 @@ class Application extends Model
 
     public function isClosed(): bool
     {
-        return in_array($this->application_status, [self::STATUS_OFFER, self::STATUS_REJECTED], true);
+        return in_array($this->application_status, [self::STATUS_OFFER, self::STATUS_REJECTED, self::STATUS_WITHDRAWN], true);
     }
 
     /**
@@ -74,7 +77,7 @@ class Application extends Model
     {
         $from = $this->application_status;
 
-        if ($to === $from || ! in_array($to, self::getApplicationStatuses(), true)) {
+        if ($from === self::STATUS_WITHDRAWN || $to === $from || ! in_array($to, self::getApplicationStatuses(), true)) {
             return false;
         }
 
@@ -117,6 +120,10 @@ class Application extends Model
         $from = $this->exists ? $this->getOriginal('application_status') : null;
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($status, $actor, $from) {
+            if ($status !== self::STATUS_INTERVIEW) {
+                $this->interview_at = null;
+                $this->interview_response = null;
+            }
             $this->application_status = $status;
             $this->save();
 
@@ -125,6 +132,21 @@ class Application extends Model
                 'to_status' => $status,
                 'changed_by' => $actor?->id,
             ]);
+
+            $job = $this->jobListing;
+            if ($job && $actor) {
+                if (in_array($status, [self::STATUS_APPLIED, self::STATUS_WITHDRAWN], true)) {
+                    $verb = $status === self::STATUS_APPLIED ? 'New application' : 'Application withdrawn';
+                    ActivityNotice::send($job->employer->user_id, "$verb · $job->title", "/view-applications?job=$job->id");
+                } else {
+                    $tab = match ($status) {
+                        self::STATUS_OFFER => 'offers',
+                        self::STATUS_REJECTED => 'closed',
+                        default => 'active',
+                    };
+                    ActivityNotice::send($this->jobSeeker->user_id, ucfirst($status)." · $job->title", "/applied-jobs?tab=$tab");
+                }
+            }
         });
     }
 }

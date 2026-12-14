@@ -1,6 +1,7 @@
 export const PIPELINE = ['applied', 'viewed', 'shortlisted', 'interview', 'offer'];
 
 export const STAGE_LABELS = {
+  withdrawn: 'Withdrawn',
   applied: 'Applied',
   viewed: 'Viewed',
   shortlisted: 'Shortlisted',
@@ -20,7 +21,7 @@ export const stageBadgeClass = (status) => ({
 
 /** Stages an employer can move to without "reopen" (forward only, or reject). */
 export const nextStages = (status) => {
-  if (status === 'offer' || status === 'rejected') return [];
+  if (status === 'withdrawn' || status === 'offer' || status === 'rejected') return [];
   const i = PIPELINE.indexOf(status);
   return [...PIPELINE.slice(i + 1).filter((s) => s !== 'viewed'), 'rejected'];
 };
