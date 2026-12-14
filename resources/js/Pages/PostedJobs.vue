@@ -4,7 +4,7 @@ import SkillTags from '@/Components/SkillTags.vue';
 import AppLayout from '@/Layout/AppLayout.vue';
 import PageHeader from '@/Components/UI/PageHeader.vue';
 import EmptyState from '@/Components/UI/EmptyState.vue';
-import { router } from '@inertiajs/vue3';
+import Pagination from '@/Components/Pagination.vue';
 import { Plus, Tag, Users, Pencil, Eye, FolderKanban, Sparkles } from 'lucide-vue-next';
 
 defineProps({
@@ -13,7 +13,6 @@ defineProps({
 });
 
 const formatDate = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-const goToPage = (url) => url && router.get(url, {}, { preserveScroll: true });
 </script>
 
 <template>
@@ -70,11 +69,7 @@ const goToPage = (url) => url && router.get(url, {}, { preserveScroll: true });
         <Link href="/jobs/create" class="btn-primary"><Plus class="h-4 w-4" /> Post a job</Link>
       </EmptyState>
 
-      <div v-if="jobListings.last_page > 1" class="mt-8 flex justify-center gap-2">
-        <button type="button" class="btn-secondary btn-sm" :disabled="!jobListings.prev_page_url" @click="goToPage(jobListings.prev_page_url)">Previous</button>
-        <span class="self-center text-sm text-gray-500">Page {{ jobListings.current_page }} of {{ jobListings.last_page }}</span>
-        <button type="button" class="btn-secondary btn-sm" :disabled="!jobListings.next_page_url" @click="goToPage(jobListings.next_page_url)">Next</button>
-      </div>
+      <Pagination v-if="jobListings.last_page > 1" :links="jobListings.links" preserve-scroll />
     </div>
   </AppLayout>
 </template>

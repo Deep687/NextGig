@@ -24,7 +24,24 @@ test('search, pagination and saved jobs work on a narrow phone', async ({ page }
   await expect(page).toHaveURL(/q=Developer/);
   await page.getByRole('button', { name: 'Clear all' }).click();
   await expect(page).toHaveURL(/\/jobs$/);
-  await page.getByRole('link', { name: '2', exact: true }).click();
+  const pagination = page.getByRole('navigation', { name: 'Results pages' });
+  for (const width of [320, 375, 430]) {
+    await page.setViewportSize({ width, height: 740 });
+    await expect(pagination).toBeVisible();
+    const fitsOneRow = await pagination.evaluate(nav => {
+      const visible = [...nav.children].filter(el => el.clientWidth > 0);
+      return visible.length === 5 && nav.scrollWidth <= nav.clientWidth
+        && visible.every(el => el.offsetTop === visible[0].offsetTop);
+    });
+    expect(fitsOneRow).toBe(true);
+  }
+  await page.setViewportSize({ width: 320, height: 740 });
+  await pagination.getByRole('link', { name: '2', exact: true }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await pagination.getByRole('link', { name: 'Next' }).click();
+  await expect(pagination.locator('[aria-current="page"]')).toHaveText('3');
+  await expect(pagination.getByRole('link', { name: '4', exact: true })).toBeVisible();
+  await pagination.getByRole('link', { name: 'Previous' }).click();
   await expect(page).toHaveURL(/page=2/);
   await page.getByRole('button', { name: /^Save / }).first().click();
   await expect(page.getByRole('button', { name: /^Unsave / })).toBeVisible();
@@ -57,4 +74,31 @@ test('employers can manage their own postings and tags', async ({ page }) => {
   await page.getByRole('searchbox', { name: 'Search job tags' }).fill('TypeScript Testing');
   await page.getByRole('button', { name: /Create and select/ }).click();
   await expect(page.getByRole('button', { name: 'Remove TypeScript Testing' })).toBeVisible();
+});
+
+test('a new seeker can complete their matching profile without a PDF', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/register');
+  await page.getByText(/^job\s*seeker$/i).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.locator('#full_name').fill('Manual Profile');
+  await page.locator('#email').fill('manual-profile@nextgig.test');
+  await page.locator('#password').fill('ProfileTest123!');
+  await page.locator('#password_confirmation').fill('ProfileTest123!');
+  await page.locator('form button[type="submit"]').click();
+  await page.getByRole('link', { name: /Complete your profile/ }).click();
+  await page.getByLabel('Skills', { exact: true }).fill('PHP');
+  await page.getByLabel('Years of experience').fill('2.5');
+  await page.getByLabel(/Roles \(one per line/).fill('Developer\nIntern');
+  await page.getByLabel('Summary', { exact: true }).fill('I build web applications.');
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByText('Profile saved.', { exact: true }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Remove php$/i })).toBeVisible();
+  await expect(page.getByLabel('Years of experience')).toHaveValue('2.5');
+  await expect(page.getByLabel(/Roles \(one per line/)).toHaveValue('Developer\nIntern');
+  await expect(page.getByLabel('Summary', { exact: true })).toHaveValue('I build web applications.');
+  await page.goto('/home');
+  await expect(page.getByRole('progressbar', { name: 'Profile completeness' })).toHaveJSProperty('value', 3);
+  await expect(page.getByRole('link', { name: /Add resume PDF/ })).toBeVisible();
 });

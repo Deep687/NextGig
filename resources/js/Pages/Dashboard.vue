@@ -5,14 +5,13 @@ import { useNotificationStore } from '@/store/notifications';
 import AppLayout from '@/Layout/AppLayout.vue';
 import StageBadge from '@/Components/UI/StageBadge.vue';
 import EmptyState from '@/Components/UI/EmptyState.vue';
-import { FileText, Briefcase, Sparkles, Plus, Users, ArrowRight, Inbox as InboxIcon } from 'lucide-vue-next';
+import { Briefcase, Sparkles, Plus, Users, ArrowRight, Inbox as InboxIcon } from 'lucide-vue-next';
 
 const props = defineProps({
   role: String,
   name: String,
   // seeker
   checklist: Object,
-  hasProfile: Boolean,
   skillCount: Number,
   topMatches: { type: Array, default: () => [] },
   counts: { type: Object, default: () => ({}) },
@@ -55,24 +54,15 @@ const ago = (iso) => {
       <template v-if="role === 'seeker'">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <Link href="/jobs?saved=1" class="btn-secondary btn-sm">Saved jobs</Link>
-          <Link href="/resume" class="btn-secondary btn-sm">Manage resumes</Link>
+          <Link v-if="!checklist || !Object.values(checklist).includes(false)" href="/resume" class="btn-secondary btn-sm">Manage resumes</Link>
         </div>
         <div v-if="checklist" class="card card-body">
           <h2 class="card-title">Profile completeness · {{ Math.round(100 * Object.values(checklist).filter(Boolean).length / Object.keys(checklist).length) }}%</h2>
           <progress class="my-2 h-2 w-full accent-indigo-600" aria-label="Profile completeness" :value="Object.values(checklist).filter(Boolean).length" :max="Object.keys(checklist).length" />
           <Link v-if="Object.values(checklist).includes(false)" href="/resume" class="block text-sm text-indigo-700">
-            Add {{ Object.keys(checklist).filter(key => !checklist[key]).join(', ') }} →
+            {{ skillCount && checklist.Experience && checklist.Summary ? 'Add resume PDF' : 'Complete your profile' }} →
           </Link>
         </div>
-        <div v-if="!hasProfile && !checklist" class="card flex flex-col gap-3 p-4 sm:gap-4 sm:p-6 border-indigo-200 bg-indigo-50 sm:flex-row sm:items-center">
-          <div class="hidden rounded-full bg-white p-3 sm:block"><FileText class="h-6 w-6 text-indigo-600" /></div>
-          <div class="flex-1">
-            <p class="font-semibold text-indigo-900">Add your resume to see match scores</p>
-            <p class="text-sm text-indigo-800">We'll pull out your skills so every job shows how well you fit and what's missing.</p>
-          </div>
-          <Link href="/resume" class="btn-primary">Upload resume</Link>
-        </div>
-
         <div class="grid grid-cols-3 gap-2 text-center sm:gap-4 sm:text-left">
           <Link href="/applied-jobs" class="card px-1 py-3 sm:p-6 hover:border-indigo-300">
             <p class="text-xs font-medium sm:uppercase sm:tracking-wide text-gray-500">Active</p>
@@ -108,7 +98,7 @@ const ago = (iso) => {
               </Link>
             </div>
             <EmptyState v-else :icon="Briefcase" title="No matches yet"
-              :text="hasProfile ? 'New jobs will show up here as soon as they match your skills.' : 'Upload your resume to get personalised matches.'">
+              :text="skillCount ? 'New jobs will show up here as soon as they match your skills.' : 'Add skills to your profile to get personalised matches.'">
               <Link href="/jobs" class="btn-secondary">Browse all jobs</Link>
             </EmptyState>
             <p class="mt-2 text-xs text-gray-400">AI suggestion, not a hiring decision.</p>
