@@ -7,7 +7,7 @@ import { Target, Eye, Users } from 'lucide-vue-next';
   <AppLayout>
     <div class="bg-white">
       <!-- Hero Section -->
-      <div class="relative bg-gray-50 py-24 sm:py-32">
+      <div class="relative overflow-hidden bg-gray-50 py-12 sm:py-24 lg:py-32">
         <div class="absolute inset-0">
             <div class="absolute top-0 left-0 w-64 h-64 bg-indigo-100 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
             <div class="absolute top-0 right-0 w-64 h-64 bg-purple-100 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
@@ -23,7 +23,7 @@ import { Target, Eye, Users } from 'lucide-vue-next';
       </div>
 
       <!-- Mission and Vision Section -->
-      <div class="py-24 bg-white">
+      <div class="py-12 sm:py-24 bg-white">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="lg:grid lg:grid-cols-2 lg:gap-16 lg:items-center">
             <div>
@@ -64,7 +64,7 @@ import { Target, Eye, Users } from 'lucide-vue-next';
       </div>
 
       <!-- Team Section -->
-      <div class="bg-gray-50 py-24">
+      <div class="bg-gray-50 py-12 sm:py-24">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="lg:text-center">
             <h2 class="text-3xl font-extrabold text-gray-900 sm:text-4xl">Meet Our Team</h2>
@@ -95,7 +95,7 @@ import { Target, Eye, Users } from 'lucide-vue-next';
             <p class="mt-4 text-lg leading-6 text-indigo-200">
                 Whether you're looking for your next role or searching for top talent, we're here to help.
             </p>
-            <div class="mt-8 flex justify-center gap-4">
+            <div class="mx-auto mt-8 flex max-w-xs flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
                 <a href="/jobs" class="inline-block bg-white text-indigo-600 font-bold rounded-lg px-8 py-3 hover:bg-indigo-50 transition-colors duration-300">
                     Browse Jobs
                 </a>

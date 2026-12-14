@@ -7,6 +7,7 @@
  | Prefer these over one-off button/card classes.
  */
 @layer components {
+    .page, .page-narrow { overflow-wrap: anywhere; }
     .page { @apply mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8; }
     .page-narrow { @apply mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8; }
 
@@ -33,7 +34,8 @@
   min-height: 0;
   background: transparent;
   box-shadow: none;
-  max-width: 380px;
+  max-width: min(380px, calc(100vw - 24px));
+  min-width: 0;
   overflow: visible;
   font-family: inherit;
 }

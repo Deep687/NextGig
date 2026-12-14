@@ -30,13 +30,13 @@
             </div>
 
             <!-- Timeline -->
-            <ol class="mt-6 grid grid-cols-5 gap-2" :aria-label="`Progress for ${app.job_listing.title}`">
-              <li v-for="stage in PIPELINE" :key="stage" class="text-center">
-                <div class="h-2 rounded-full" :class="stageBarClass(app, stage)"></div>
-                <p class="mt-2 text-xs font-medium" :class="reached(app, stage) ? 'text-gray-900' : 'text-gray-400'">
+            <ol class="mt-6 grid gap-2 sm:grid-cols-5" :aria-label="`Progress for ${app.job_listing.title}`">
+              <li v-for="stage in PIPELINE" :key="stage" class="flex items-center gap-3 sm:block sm:text-center">
+                <div class="h-2 w-5 shrink-0 rounded-full sm:w-full" :class="stageBarClass(app, stage)"></div>
+                <p class="text-xs font-medium sm:mt-2" :class="reached(app, stage) ? 'text-gray-900' : 'text-gray-400'">
                   {{ STAGE_LABELS[stage] }}
                 </p>
-                <p v-if="reachedAt(app, stage)" class="text-[11px] text-gray-500">{{ formatDate(reachedAt(app, stage)) }}</p>
+                <p v-if="reachedAt(app, stage)" class="ml-auto text-[11px] text-gray-500">{{ formatDate(reachedAt(app, stage)) }}</p>
               </li>
             </ol>
             <p v-if="app.application_status === 'rejected'" class="mt-4 text-sm text-red-700">

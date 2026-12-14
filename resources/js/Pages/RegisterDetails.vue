@@ -28,8 +28,8 @@ const submit = () => {
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col items-center justify-center bg-gray-50 py-12 sm:px-6 lg:px-8">
-    <div class="sm:mx-auto sm:w-full sm:max-w-md">
+  <div class="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-3 py-6 sm:py-12 sm:px-6 lg:px-8">
+    <div class="mx-auto w-full max-w-md">
       <h2 class="text-center text-3xl font-bold text-indigo-600">
         NextGig
       </h2>
@@ -44,7 +44,7 @@ const submit = () => {
       </p>
     </div>
 
-    <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+    <div class="mt-8 mx-auto w-full max-w-md">
       <div class="bg-white py-8 px-4 shadow-xl rounded-xl sm:px-10">
         <form @submit.prevent="submit" class="space-y-6">
           <!-- Full Name -->

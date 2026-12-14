@@ -156,7 +156,7 @@ const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, {
         :text="applications.length ? 'Try another tab or role.' : 'When people apply to your roles, they show up here.'" />
 
       <!-- Desktop table -->
-      <div v-else class="card hidden overflow-hidden md:block">
+      <div v-else class="card hidden overflow-x-auto lg:block">
         <table class="w-full text-left text-sm">
           <thead class="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
             <tr>
@@ -235,7 +235,7 @@ const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, {
       </div>
 
       <!-- Mobile cards -->
-      <ul v-if="visible.length" class="space-y-3 md:hidden">
+      <ul v-if="visible.length" class="space-y-3 lg:hidden">
         <li v-for="a in visible" :key="a.id" class="card card-body space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">

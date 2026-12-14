@@ -8,7 +8,7 @@ import Navbar from '@/Layout/Navbar.vue';
     <div class="bg-gray-50">
       <PageContainer>
         <!-- Header -->
-        <div class="text-center py-16">
+        <div class="text-center pb-8 md:py-12">
           <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900">
             Get in <span class="text-indigo-600">Touch</span>
           </h1>
@@ -18,11 +18,11 @@ import Navbar from '@/Layout/Navbar.vue';
         </div>
 
         <!-- Main Content -->
-        <div class="max-w-7xl mx-auto pb-24 px-4 sm:px-6 lg:px-8">
-          <div class="grid md:grid-cols-2 gap-16 items-start">
+        <div class="[overflow-wrap:anywhere]">
+          <div class="grid md:grid-cols-2 gap-6 lg:gap-16 items-start">
 
             <!-- Contact Information -->
-            <div class="bg-white p-8 rounded-xl shadow-md">
+            <div class="bg-white p-4 sm:p-6 lg:p-8 rounded-xl shadow-md">
               <h3 class="text-2xl font-bold text-gray-900 mb-6">Contact Information</h3>
               <p class="text-gray-600 mb-8">
                 Fill up the form and our team will get back to you within 24 hours. Or, reach out to us directly through one of the channels below.
@@ -72,7 +72,7 @@ import Navbar from '@/Layout/Navbar.vue';
             </div>
 
             <!-- Contact Form -->
-            <div class="bg-white p-8 rounded-xl shadow-md">
+            <div class="bg-white p-4 sm:p-6 lg:p-8 rounded-xl shadow-md">
               <form class="space-y-6">
                 <div>
                   <label for="name" class="block text-sm font-medium text-gray-700">Full Name</label>

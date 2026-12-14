@@ -164,7 +164,7 @@ const showPagination = computed(() =>
             <form @submit.prevent="searchJobs">
                 <label for="search" class="block text-sm font-medium text-gray-700">Search by keyword</label>
                 <div class="mt-1 flex rounded-md shadow-sm">
-                    <div class="relative flex-grow focus-within:z-10">
+                    <div class="relative min-w-0 flex-grow focus-within:z-10">
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <SearchIcon class="h-5 w-5 text-gray-400" />
                         </div>
@@ -173,7 +173,7 @@ const showPagination = computed(() =>
                             type="search" 
                             id="search"
                             placeholder="e.g., 'Software Engineer' or 'React'" 
-                            class="block w-full pl-10 py-2 border-gray-300 rounded-none rounded-l-md placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                            class="block w-full pl-10 pr-8 py-2 border-gray-300 rounded-none rounded-l-md placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                         />
                          <button v-if="searchQuery" @click="removeSearchFilter" type="button" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600">
                             <XIcon class="h-5 w-5" />

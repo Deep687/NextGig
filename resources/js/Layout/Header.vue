@@ -37,7 +37,7 @@ const roleLabel = computed(() => (roleId.value === ROLE_EMPLOYER ? 'Employer' : 
 
 <template>
   <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/90 backdrop-blur">
-    <div class="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8">
+    <div class="mx-auto flex h-16 max-w-7xl items-center gap-2 sm:gap-6 px-4 sm:px-6 lg:px-8">
       <Link :href="user ? '/home' : '/'" class="text-2xl font-bold text-indigo-600">NextGig</Link>
 
       <!-- Primary tabs (desktop) -->
@@ -99,7 +99,7 @@ const roleLabel = computed(() => (roleId.value === ROLE_EMPLOYER ? 'Employer' : 
         </template>
 
         <template v-else>
-          <Link href="/login" class="btn-ghost">Log in</Link>
+          <Link href="/login" class="btn-ghost px-2 sm:px-4">Log in</Link>
           <Link href="/register" class="btn-primary">Sign up</Link>
         </template>
       </div>

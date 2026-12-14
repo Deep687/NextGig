@@ -42,8 +42,8 @@ watch(() => props.status, (newStatus) => {
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col items-center justify-center bg-gray-50 py-12 sm:px-6 lg:px-8">
-    <div class="sm:mx-auto sm:w-full sm:max-w-md">
+  <div class="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-3 py-6 sm:py-12 sm:px-6 lg:px-8">
+    <div class="mx-auto w-full max-w-md">
       <h2 class="text-center text-3xl font-bold text-indigo-600">
         NextGig
       </h2>
@@ -58,7 +58,7 @@ watch(() => props.status, (newStatus) => {
       </p>
     </div>
 
-    <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+    <div class="mt-8 mx-auto w-full max-w-md">
       <div class="bg-white py-8 px-4 shadow-xl rounded-xl sm:px-10">
         <div v-if="page.props.errors?.google" role="alert" class="mb-6 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ page.props.errors.google }}</div>
         <form @submit.prevent="submit" class="space-y-6">
@@ -110,7 +110,7 @@ watch(() => props.status, (newStatus) => {
             <div v-if="form.errors.password" class="mt-1 text-red-600 text-sm">{{ form.errors.password }}</div>
           </div>
 
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center">
               <input v-model="form.remember" id="remember-me" name="remember-me" type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded" />
               <label for="remember-me" class="ml-2 block text-sm text-gray-900">Remember me</label>

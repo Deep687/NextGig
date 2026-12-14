@@ -120,7 +120,7 @@ const formattedSalary = computed(() => {
                         </template>
                     </div>
                 </div>
-                <div class="mt-5 flex lg:mt-0 lg:ml-4 space-x-3">
+                <div class="mt-5 flex flex-wrap gap-3 lg:mt-0 lg:ml-4">
                     <button
                       v-if="isJobSeeker"
                       :disabled="!!applicationStatus && applicationStatus !== 'rejected'"
@@ -161,7 +161,7 @@ const formattedSalary = computed(() => {
         <!-- Main Content -->
         <div class="mt-8 lg:grid lg:grid-cols-3 lg:gap-8">
             <!-- Left Column (Job Description) -->
-            <div class="lg:col-span-2 bg-white p-8 rounded-xl shadow-md">
+            <div class="lg:col-span-2 bg-white p-4 sm:p-8 rounded-xl shadow-md">
                 <h2 class="text-xl font-bold text-gray-900">Job Description</h2>
                 <div class="mt-4 prose prose-indigo text-gray-600 max-w-none">
                     <p>{{ job.description }}</p>
@@ -213,10 +213,10 @@ const formattedSalary = computed(() => {
     <div v-if="showApplyForm" class="fixed inset-0 overflow-hidden z-40" aria-labelledby="slide-over-title" role="dialog" aria-modal="true">
       <div class="absolute inset-0 overflow-hidden">
         <div class="absolute inset-0 bg-gray-500 bg-opacity-75 transition-opacity" @click="showApplyForm = false"></div>
-        <div class="fixed inset-y-0 right-0 pl-10 max-w-full flex">
-          <div class="w-screen max-w-md">
+        <div class="fixed inset-y-0 right-0 w-full max-w-md [overflow-wrap:anywhere]">
+          <div class="h-full">
             <div class="h-full flex flex-col bg-white shadow-xl overflow-y-scroll">
-              <div class="p-6">
+              <div class="p-4 sm:p-6">
                 <div class="flex items-start justify-between">
                   <h2 class="text-lg font-medium text-gray-900" id="slide-over-title">Apply for: {{ job.title }}</h2>
                   <div class="ml-3 h-7 flex items-center">
@@ -282,7 +282,7 @@ const formattedSalary = computed(() => {
                     <p v-if="form.errors.cover_letter" class="mt-1 text-sm text-red-600">{{ form.errors.cover_letter }}</p>
                   </div>
 
-                  <div class="flex justify-end space-x-3">
+                  <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                     <button @click="showApplyForm = false" type="button" class="btn-secondary">Cancel</button>
                     <button type="submit" :disabled="form.processing || (needsFile && !form.resume)" class="btn-primary">
                       {{ form.processing ? 'Sending…' : 'Send application' }}

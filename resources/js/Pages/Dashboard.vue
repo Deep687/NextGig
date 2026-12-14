@@ -43,7 +43,7 @@ const ago = (iso) => {
 
 <template>
   <AppLayout>
-    <div class="page space-y-6">
+    <div class="page space-y-4 sm:space-y-6">
       <div>
         <h1 class="text-2xl font-bold text-gray-900 sm:text-3xl">{{ greeting }}, {{ firstName }}</h1>
         <p class="mt-1 text-sm text-gray-600" v-if="role === 'employer'">Here's what's happening at {{ company }}.</p>
@@ -52,8 +52,8 @@ const ago = (iso) => {
 
       <!-- ================= Job seeker ================= -->
       <template v-if="role === 'seeker'">
-        <div v-if="!hasProfile" class="card card-body flex flex-col gap-4 border-indigo-200 bg-indigo-50 sm:flex-row sm:items-center">
-          <div class="rounded-full bg-white p-3"><FileText class="h-6 w-6 text-indigo-600" /></div>
+        <div v-if="!hasProfile" class="card flex flex-col gap-3 p-4 sm:gap-4 sm:p-6 border-indigo-200 bg-indigo-50 sm:flex-row sm:items-center">
+          <div class="hidden rounded-full bg-white p-3 sm:block"><FileText class="h-6 w-6 text-indigo-600" /></div>
           <div class="flex-1">
             <p class="font-semibold text-indigo-900">Add your resume to see match scores</p>
             <p class="text-sm text-indigo-800">We'll pull out your skills so every job shows how well you fit and what's missing.</p>
@@ -61,32 +61,32 @@ const ago = (iso) => {
           <Link href="/resume" class="btn-primary">Upload resume</Link>
         </div>
 
-        <div class="grid grid-cols-3 gap-3 sm:gap-4">
-          <Link href="/applied-jobs" class="card card-body hover:border-indigo-300">
-            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Active</p>
+        <div class="grid grid-cols-3 gap-2 text-center sm:gap-4 sm:text-left">
+          <Link href="/applied-jobs" class="card px-1 py-3 sm:p-6 hover:border-indigo-300">
+            <p class="text-xs font-medium sm:uppercase sm:tracking-wide text-gray-500">Active</p>
             <p class="mt-1 text-2xl font-bold text-gray-900">{{ counts.active ?? 0 }}</p>
           </Link>
-          <Link href="/applied-jobs" class="card card-body hover:border-indigo-300">
-            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Interviews</p>
+          <Link href="/applied-jobs" class="card px-1 py-3 sm:p-6 hover:border-indigo-300">
+            <p class="text-xs font-medium sm:uppercase sm:tracking-wide text-gray-500">Interviews</p>
             <p class="mt-1 text-2xl font-bold text-amber-600">{{ counts.interviews ?? 0 }}</p>
           </Link>
-          <Link href="/applied-jobs?tab=offers" class="card card-body hover:border-indigo-300">
-            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Offers</p>
+          <Link href="/applied-jobs?tab=offers" class="card px-1 py-3 sm:p-6 hover:border-indigo-300">
+            <p class="text-xs font-medium sm:uppercase sm:tracking-wide text-gray-500">Offers</p>
             <p class="mt-1 text-2xl font-bold text-green-600">{{ counts.offers ?? 0 }}</p>
           </Link>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-5">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
           <section class="lg:col-span-3">
-            <div class="mb-3 flex items-center justify-between">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 class="card-title flex items-center gap-2"><Sparkles class="h-4 w-4 text-indigo-600" /> Top matches for you</h2>
               <Link href="/jobs?sort=match" class="text-sm font-medium text-indigo-600 hover:underline">See all</Link>
             </div>
-            <div v-if="topMatches.length" class="grid gap-3 sm:grid-cols-2">
-              <Link v-for="job in topMatches" :key="job.id" :href="`/jobs/${job.id}`" class="card card-body block hover:border-indigo-300">
+            <div v-if="topMatches.length" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Link v-for="job in topMatches" :key="job.id" :href="`/jobs/${job.id}`" class="card block p-4 sm:p-5 hover:border-indigo-300">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
-                    <p class="truncate font-semibold text-gray-900">{{ job.title }}</p>
+                    <p class="line-clamp-2 font-semibold text-gray-900">{{ job.title }}</p>
                     <p class="truncate text-sm text-gray-500">{{ job.employer }}</p>
                   </div>
                   <span class="badge shrink-0" :class="scoreClass(job.score)">{{ job.score }}%</span>
@@ -103,16 +103,16 @@ const ago = (iso) => {
           </section>
 
           <section class="lg:col-span-2">
-            <div class="mb-3 flex items-center justify-between">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 class="card-title">Recent applications</h2>
               <Link href="/applied-jobs" class="text-sm font-medium text-indigo-600 hover:underline">View all</Link>
             </div>
             <ul v-if="recentApplications.length" class="card divide-y divide-gray-100">
               <li v-for="a in recentApplications" :key="a.id">
-                <Link :href="`/jobs/${a.job_id}`" class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-gray-50">
+                <Link :href="`/jobs/${a.job_id}`" class="flex flex-col items-start gap-2 px-4 py-3 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                   <div class="min-w-0">
-                    <p class="truncate text-sm font-medium text-gray-900">{{ a.title }}</p>
-                    <p class="truncate text-xs text-gray-500">{{ a.employer }} · updated {{ ago(a.updated_at) }}</p>
+                    <p class="line-clamp-2 text-sm font-medium text-gray-900">{{ a.title }}</p>
+                    <p class="line-clamp-2 text-xs text-gray-500">{{ a.employer }} · updated {{ ago(a.updated_at) }}</p>
                   </div>
                   <StageBadge :status="a.status" class="shrink-0" />
                 </Link>
@@ -126,36 +126,36 @@ const ago = (iso) => {
       <!-- ================= Employer ================= -->
       <template v-else-if="role === 'employer'">
         <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <Link href="/posted-jobs" class="card card-body hover:border-indigo-300">
-            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Open roles</p>
+          <Link href="/posted-jobs" class="card flex flex-col justify-between p-3 sm:p-6 hover:border-indigo-300">
+            <p class="text-xs font-medium sm:uppercase sm:tracking-wide text-gray-500">Open roles</p>
             <p class="mt-1 text-2xl font-bold text-gray-900">{{ stats.roles }}</p>
           </Link>
-          <Link href="/view-applications" class="card card-body hover:border-indigo-300">
-            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Applicants</p>
+          <Link href="/view-applications" class="card flex flex-col justify-between p-3 sm:p-6 hover:border-indigo-300">
+            <p class="text-xs font-medium sm:uppercase sm:tracking-wide text-gray-500">Applicants</p>
             <p class="mt-1 text-2xl font-bold text-gray-900">{{ stats.applicants }}</p>
           </Link>
-          <Link href="/view-applications?tab=new" class="card card-body hover:border-indigo-300">
-            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">New, unreviewed</p>
+          <Link href="/view-applications?tab=new" class="card flex flex-col justify-between p-3 sm:p-6 hover:border-indigo-300">
+            <p class="text-xs font-medium sm:uppercase sm:tracking-wide text-gray-500">New, unreviewed</p>
             <p class="mt-1 text-2xl font-bold text-indigo-600">{{ stats.new }}</p>
           </Link>
-          <Link href="/view-applications?tab=progress" class="card card-body hover:border-indigo-300">
-            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">In progress</p>
+          <Link href="/view-applications?tab=progress" class="card flex flex-col justify-between p-3 sm:p-6 hover:border-indigo-300">
+            <p class="text-xs font-medium sm:uppercase sm:tracking-wide text-gray-500">In progress</p>
             <p class="mt-1 text-2xl font-bold text-amber-600">{{ stats.inProgress }}</p>
           </Link>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-5">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
           <section class="lg:col-span-3">
-            <div class="mb-3 flex items-center justify-between">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 class="card-title flex items-center gap-2"><Users class="h-4 w-4 text-indigo-600" /> Latest applicants</h2>
               <Link href="/view-applications" class="text-sm font-medium text-indigo-600 hover:underline">Review all</Link>
             </div>
             <ul v-if="recentApplicants.length" class="card divide-y divide-gray-100">
               <li v-for="a in recentApplicants" :key="a.id">
-                <Link :href="`/view-applications?job=${a.job_id}`" class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-gray-50">
+                <Link :href="`/view-applications?job=${a.job_id}`" class="flex flex-col items-start gap-2 px-4 py-3 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                   <div class="min-w-0">
-                    <p class="truncate text-sm font-medium text-gray-900">{{ a.name }}</p>
-                    <p class="truncate text-xs text-gray-500">{{ a.job }} · {{ ago(a.created_at) }}</p>
+                    <p class="line-clamp-2 text-sm font-medium text-gray-900">{{ a.name }}</p>
+                    <p class="line-clamp-2 text-xs text-gray-500">{{ a.job }} · {{ ago(a.created_at) }}</p>
                   </div>
                   <div class="flex shrink-0 items-center gap-2">
                     <span v-if="a.score !== null && a.score !== undefined" class="badge" :class="scoreClass(a.score)">{{ a.score }}%</span>
@@ -168,15 +168,15 @@ const ago = (iso) => {
           </section>
 
           <section class="lg:col-span-2">
-            <div class="mb-3 flex items-center justify-between">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 class="card-title">Your roles</h2>
               <Link href="/jobs/create" class="btn-primary btn-sm"><Plus class="h-4 w-4" /> Post a job</Link>
             </div>
             <ul v-if="roles.length" class="card divide-y divide-gray-100">
               <li v-for="r in roles" :key="r.id">
-                <Link :href="`/view-applications?job=${r.id}`" class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-gray-50">
+                <Link :href="`/view-applications?job=${r.id}`" class="flex flex-col items-start gap-2 px-4 py-3 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                   <div class="min-w-0">
-                    <p class="truncate text-sm font-medium text-gray-900">{{ r.title }}</p>
+                    <p class="line-clamp-2 text-sm font-medium text-gray-900">{{ r.title }}</p>
                     <p class="text-xs text-gray-500">{{ r.applicants }} applicant{{ r.applicants === 1 ? '' : 's' }}</p>
                   </div>
                   <span v-if="r.new" class="badge shrink-0 bg-indigo-100 text-indigo-700">{{ r.new }} new</span>

@@ -12,27 +12,28 @@ const props = defineProps({
 });
 const emit = defineEmits(['done', 'cancel']);
 
-const VIEW = 288; // px, the square frame on screen
+const frame = ref(null);
+const frameSize = ref(288);
 const img = ref(null);
 const natural = ref({ w: 0, h: 0 });
 const zoom = ref(1); // 1 = image just covers the frame
 const offset = ref({ x: 0, y: 0 }); // image centre relative to frame centre, in screen px
 
-const baseScale = computed(() => (natural.value.w ? VIEW / Math.min(natural.value.w, natural.value.h) : 1));
+const baseScale = computed(() => (natural.value.w ? frameSize.value / Math.min(natural.value.w, natural.value.h) : 1));
 const scale = computed(() => baseScale.value * zoom.value);
 const drawn = computed(() => ({ w: natural.value.w * scale.value, h: natural.value.h * scale.value }));
 
 // Keep the frame covered: the image can't be dragged past its edges.
 const clamp = (o) => {
-  const maxX = Math.max(0, (drawn.value.w - VIEW) / 2);
-  const maxY = Math.max(0, (drawn.value.h - VIEW) / 2);
+  const maxX = Math.max(0, (drawn.value.w - frameSize.value) / 2);
+  const maxY = Math.max(0, (drawn.value.h - frameSize.value) / 2);
   return { x: Math.min(maxX, Math.max(-maxX, o.x)), y: Math.min(maxY, Math.max(-maxY, o.y)) };
 };
 
 const imgStyle = computed(() => ({
   width: `${drawn.value.w}px`,
   height: `${drawn.value.h}px`,
-  transform: `translate(${(VIEW - drawn.value.w) / 2 + offset.value.x}px, ${(VIEW - drawn.value.h) / 2 + offset.value.y}px)`,
+  transform: `translate(${(frameSize.value - drawn.value.w) / 2 + offset.value.x}px, ${(frameSize.value - drawn.value.h) / 2 + offset.value.y}px)`,
 }));
 
 const onLoad = () => {
@@ -78,16 +79,31 @@ const onKey = (e) => {
   if (e.key === '+' || e.key === '=') setZoom(zoom.value * 1.1);
   if (e.key === '-') setZoom(zoom.value / 1.1);
 };
-onMounted(() => document.addEventListener('keydown', onKey));
-onUnmounted(() => document.removeEventListener('keydown', onKey));
+// Keep the same part of the original image framed when the phone rotates.
+let observer;
+onMounted(() => {
+  observer = new ResizeObserver(([entry]) => {
+    const width = entry.contentRect.width;
+    if (!width || width === frameSize.value) return;
+    const ratio = width / frameSize.value;
+    frameSize.value = width;
+    offset.value = clamp({ x: offset.value.x * ratio, y: offset.value.y * ratio });
+  });
+  observer.observe(frame.value);
+  document.addEventListener('keydown', onKey);
+});
+onUnmounted(() => {
+  observer.disconnect();
+  document.removeEventListener('keydown', onKey);
+});
 
 const busy = ref(false);
 const save = () => {
   busy.value = true;
   // The frame's top-left corner, in the original image's pixels.
-  const sx = (drawn.value.w / 2 - VIEW / 2 - offset.value.x) / scale.value;
-  const sy = (drawn.value.h / 2 - VIEW / 2 - offset.value.y) / scale.value;
-  const side = VIEW / scale.value;
+  const sx = (drawn.value.w / 2 - frameSize.value / 2 - offset.value.x) / scale.value;
+  const sy = (drawn.value.h / 2 - frameSize.value / 2 - offset.value.y) / scale.value;
+  const side = frameSize.value / scale.value;
   const size = Math.min(props.output, Math.round(side)); // don't upscale small photos
 
   const canvas = document.createElement('canvas');
@@ -104,12 +120,11 @@ const save = () => {
 
 <template>
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" @click="emit('cancel')">
-    <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" role="dialog" aria-modal="true" aria-label="Position your photo" @click.stop>
+    <div class="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-4 sm:p-6 shadow-xl" role="dialog" aria-modal="true" aria-label="Position your photo" @click.stop>
       <h3 class="text-base font-semibold text-gray-900">Position your photo</h3>
       <p class="mt-1 text-sm text-gray-500">Drag to move, zoom to fit.</p>
 
-      <div class="mx-auto mt-4 select-none overflow-hidden rounded-xl bg-white ring-1 ring-gray-200"
-        :style="{ width: `${VIEW}px`, height: `${VIEW}px`, touchAction: 'none' }"
+      <div ref="frame" class="mx-auto mt-4 aspect-square w-full max-w-[288px] touch-none select-none overflow-hidden rounded-xl bg-white ring-1 ring-gray-200"
         tabindex="0" aria-label="Photo. Drag or use the arrow keys to move it."
         @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp" @wheel.prevent="onWheel">
         <div class="relative h-full w-full cursor-grab active:cursor-grabbing">
@@ -123,7 +138,7 @@ const save = () => {
       <div class="mt-4 flex items-center gap-3">
         <button type="button" class="rounded p-1 text-gray-500 hover:bg-gray-100" aria-label="Zoom out" @click="setZoom(zoom / 1.2)"><ZoomOut class="h-4 w-4" /></button>
         <input type="range" min="1" max="4" step="0.01" :value="zoom" @input="setZoom(+$event.target.value)" aria-label="Zoom"
-          class="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-gray-200 accent-indigo-600" />
+          class="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-gray-200 accent-indigo-600" />
         <button type="button" class="rounded p-1 text-gray-500 hover:bg-gray-100" aria-label="Zoom in" @click="setZoom(zoom * 1.2)"><ZoomIn class="h-4 w-4" /></button>
       </div>
 
