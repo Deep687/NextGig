@@ -5,7 +5,7 @@ import PageHeader from '@/Components/UI/PageHeader.vue';
 import AccountTabs from '@/Components/UI/AccountTabs.vue';
 import { computed, ref } from 'vue';
 import { useForm, usePage } from '@inertiajs/vue3';
-import { FileText, Upload, Sparkles, X, ExternalLink, Download } from 'lucide-vue-next';
+import { FileText, Upload, UserRound, X, ExternalLink, Download } from 'lucide-vue-next';
 
 const props = defineProps({
   resumeOptions: Object,
@@ -40,27 +40,30 @@ const form = useForm({
 const newSkill = ref('');
 const addSkill = () => {
   const s = newSkill.value.trim();
-  if (s && !form.skills.includes(s.toLowerCase())) form.skills.push(s);
+  if (s && !form.skills.some(skill => skill.toLowerCase() === s.toLowerCase())) form.skills.push(s);
   newSkill.value = '';
 };
 const removeSkill = (i) => form.skills.splice(i, 1);
 
-const rolesText = computed({
-  get: () => form.roles.join('\n'),
-  set: (v) => { form.roles = v.split('\n').map((r) => r.trim()).filter(Boolean); },
-});
+const rolesText = ref(form.roles.join('\n'));
 
-const saveProfile = () => form.put('/resume/profile', { preserveScroll: true });
+const fieldError = field => Object.entries(form.errors)
+  .find(([key]) => key === field || key.startsWith(field + '.'))?.[1];
+
+const saveProfile = () => {
+  addSkill();
+  form.roles = rolesText.value.split('\n').map(role => role.trim()).filter(Boolean);
+  form.put('/resume/profile', { preserveScroll: true, preserveState: 'errors' });
+};
 </script>
 
 <template>
   <AppLayout>
     <div>
       <div class="page-narrow space-y-6">
-        <PageHeader title="Account" subtitle="Upload a PDF and we'll pull out your skills and experience. You can edit everything before it's used for matching.">
+        <PageHeader title="Account" subtitle="Enter your details manually or upload a PDF to fill them in with AI.">
           <template #tabs><AccountTabs /></template>
         </PageHeader>
-        <ResumeLibrary v-if="resumeOptions" :options="resumeOptions" :primary="resumeFile" />
 
         <div v-if="status" class="rounded-md p-4 text-sm" :class="status.includes('fewer than expected') ? 'bg-amber-50 text-amber-900' : 'bg-green-50 text-green-800'">{{ status }}</div>
 
@@ -92,7 +95,7 @@ const saveProfile = () => form.put('/resume/profile', { preserveScroll: true });
             <FileText class="h-5 w-5 text-indigo-600" /> {{ hasResume ? 'Replace resume' : 'Upload resume' }}
           </h2>
           <form @submit.prevent="submitUpload" class="mt-4 flex flex-col sm:flex-row gap-3 sm:items-center">
-            <label class="flex-1 cursor-pointer rounded-md border border-dashed border-gray-300 px-4 py-3 text-sm text-gray-600 hover:border-indigo-400">
+            <label class="min-w-0 flex-1 cursor-pointer [overflow-wrap:anywhere] rounded-md border border-dashed border-gray-300 px-4 py-3 text-sm text-gray-600 hover:border-indigo-400">
               <input type="file" accept="application/pdf" class="sr-only" @change="onFile" />
               {{ fileName || 'Choose a PDF (max 5 MB)' }}
             </label>
@@ -105,50 +108,51 @@ const saveProfile = () => form.put('/resume/profile', { preserveScroll: true });
           <p v-if="upload.errors.resume" class="mt-2 text-sm text-red-600">{{ upload.errors.resume }}</p>
           <p v-if="page.props.errors?.ai" class="mt-2 text-sm text-red-600">{{ page.props.errors.ai }}</p>
           <p class="mt-3 text-xs text-gray-500">
-            Your contact details are removed before the text is sent to the AI. Only you can see your resume and parsed profile.
+            Your contact details are removed before the text is sent to the AI. Uploading here replaces your matching profile. Review the details after upload.
           </p>
         </section>
 
-        <!-- Parsed profile -->
-        <section v-if="profile" class="card card-body">
+        <section class="card card-body">
           <h2 class="text-lg font-semibold text-gray-900 flex items-center gap-2">
-            <Sparkles class="h-5 w-5 text-indigo-600" /> Parsed profile
+            <UserRound class="h-5 w-5 text-indigo-600" /> Professional profile
           </h2>
-          <p class="text-xs text-gray-500 mt-1">AI suggestion: check it and fix anything that's wrong.</p>
+          <p class="text-xs text-gray-500 mt-1">Save your skills and experience for job matching, even without a PDF.</p>
 
           <form @submit.prevent="saveProfile" class="mt-6 space-y-6">
             <div>
-              <label class="block text-sm font-medium text-gray-700">Skills</label>
+              <label for="skills" class="block text-sm font-medium text-gray-700">Skills</label>
               <div class="mt-2 flex flex-wrap gap-2">
                 <span v-for="(skill, i) in form.skills" :key="skill + i"
-                  class="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-3 py-1 text-sm text-indigo-700">
+                  class="inline-flex max-w-full items-center gap-1 [overflow-wrap:anywhere] rounded-full bg-indigo-50 px-3 py-1 text-sm text-indigo-700">
                   {{ skill }}
                   <button type="button" @click="removeSkill(i)" :aria-label="`Remove ${skill}`"><X class="h-3 w-3" /></button>
                 </span>
               </div>
               <div class="mt-2 flex gap-2">
-                <input v-model="newSkill" @keydown.enter.prevent="addSkill" placeholder="Add a skill"
-                  class="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm" />
+                <input id="skills" v-model="newSkill" @keydown.enter.prevent="addSkill" maxlength="60" placeholder="Add a skill"
+                  class="min-w-0 flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm" />
                 <button type="button" @click="addSkill" class="rounded-md border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50">Add</button>
               </div>
-              <p v-if="form.errors.skills" class="mt-1 text-sm text-red-600">{{ form.errors.skills }}</p>
+              <p v-if="fieldError('skills')" class="mt-1 text-sm text-red-600">{{ fieldError('skills') }}</p>
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-gray-700">Years of experience</label>
-              <input v-model.number="form.years_experience" type="number" min="0" max="60" step="0.5"
+              <label for="experience" class="block text-sm font-medium text-gray-700">Years of experience</label>
+              <input id="experience" v-model.number="form.years_experience" type="number" min="0" max="60" step="0.1" required
                 class="mt-2 w-32 rounded-md border border-gray-300 px-3 py-2 text-sm" />
               <p v-if="form.errors.years_experience" class="mt-1 text-sm text-red-600">{{ form.errors.years_experience }}</p>
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-gray-700">Roles (one per line, most recent first)</label>
-              <textarea v-model="rolesText" rows="3" class="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"></textarea>
+              <label for="roles" class="block text-sm font-medium text-gray-700">Roles (one per line, most recent first)</label>
+              <textarea id="roles" v-model="rolesText" rows="3" class="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"></textarea>
+              <p v-if="fieldError('roles')" class="mt-1 text-sm text-red-600">{{ fieldError('roles') }}</p>
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-gray-700">Summary</label>
-              <textarea v-model="form.summary" rows="3" class="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"></textarea>
+              <label for="summary" class="block text-sm font-medium text-gray-700">Summary</label>
+              <textarea id="summary" v-model="form.summary" maxlength="1000" rows="3" class="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"></textarea>
+              <p v-if="fieldError('summary')" class="mt-1 text-sm text-red-600">{{ fieldError('summary') }}</p>
             </div>
 
             <button type="submit" :disabled="form.processing"
@@ -157,6 +161,8 @@ const saveProfile = () => form.put('/resume/profile', { preserveScroll: true });
             </button>
           </form>
         </section>
+
+        <ResumeLibrary v-if="resumeOptions" :options="resumeOptions" :primary="resumeFile" />
       </div>
     </div>
   </AppLayout>
